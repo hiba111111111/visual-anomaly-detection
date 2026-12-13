@@ -151,9 +151,10 @@ annoncée à l'avance : le meilleur critère **synthétique hors-pli**, sans auc
 
    Ses 16 classes se recoupent avec les statistiques d'intensité (moyenne, écart-type, contraste), qui en sont des résumés,
    et ajoutent du bruit sur des zones de 16 ou 32 px. Seule, la famille « histogramme » donne dans l'ablation une AUROC de test de
-   0,952 (bottle) et 0,713 (hazelnut), contre 0,987 et 0,869 pour les statistiques seules.
-   Exception honnête : sur **carpet**, l'histogramme seul (0,843 au test) dépasse le modèle retenu (0,810 dans l'ablation).
-   Le critère synthétique ne l'a pas vu (0,894 contre 0,900). Le retenir pour cette raison reviendrait à choisir sur le test.
+   0,933 (bottle) et 0,446 (hazelnut), contre 0,987 et 0,869 pour les statistiques seules.
+   Exception honnête : sur **carpet**, l'histogramme seul a une AUROC de test un peu plus haute que le modèle retenu
+   (0,792 contre 0,779), mais son seuil ne détecte aucun défaut (F1 = 0). Le critère synthétique l'a écarté (0,775 contre 0,956).
+   Le retenir à cause du test reviendrait à choisir sur le test.
 
 2. **ORB / SIFT** (sac de mots visuels, erreur de quantification, appariement avec la référence). Ces descripteurs ne sont
    ajoutés au score que s'ils améliorent le critère d'au moins 0,005. Ce n'est le cas pour aucune catégorie :
@@ -175,3 +176,13 @@ final est un **résultat** de la sélection sans vrai défaut, pas un oubli.
 **Limites** : critère de sélection peu fiable pour hazelnut et carpet ; 15 % de fausses alarmes sur bottle et hazelnut
 (mesurés sur 20 et 40 images seulement) ; localisation grossière (résolution des zones) ; approche classique limitée
 sur les défauts de moins de 1 % de l'image et sur les produits naturels de forme variable.
+
+Deux biais de méthode connus, non corrigés (leur correction demanderait de tout réentraîner) :
+- **Défauts synthétiques ajoutés après le prétraitement.** Le critère de sélection ne voit pas comment le filtre ou la
+  normalisation transforment un défaut. Il compare donc les variantes de prétraitement de façon imparfaite. Correction possible :
+  dégrader l'image brute, puis lui appliquer la chaîne de prétraitement.
+- **Légère fuite dans la validation croisée.** L'image de référence (médiane des images saines, utilisée pour l'alignement et
+  pour le résidu |I − I_ref|) est construite sur `train` avant le découpage en 5 plis. Une image saine notée « hors-pli » a donc
+  contribué à la référence. L'effet est faible (résidu moyen 0,0183 sur `train` contre 0,0186 sur `val` pour bottle ;
+  0,0241 contre 0,0265 pour hazelnut). Il rend le seuil un peu trop bas, ce qui ajoute quelques fausses alarmes. Le décalage
+  entre les images d'apprentissage et de test pèse davantage (0,0203 et 0,0296 sur les images saines du test).

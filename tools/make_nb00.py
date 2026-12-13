@@ -78,7 +78,8 @@ md("""## 5. À retenir
 **Ce que le projet montre sur les méthodes du cours**
 - **ORB + RANSAC** recale parfaitement une même image tournée, mais **pas deux objets différents** (0 à 21 % de réussite). L'alignement passe donc par le centroïde de la région (Ch. 3) et une recherche de rotation (Ch. 2).
 - Les **histogrammes par zone** battent les descripteurs **ORB/SIFT globaux** pour cette tâche.
-- La **normalisation locale de l'éclairage** (filtre passe-bas) est indispensable pour la texture : sans elle, l'AUROC de carpet passe de 0,81 à 0,47.
+- La **normalisation locale de l'éclairage** (filtre passe-bas) est indispensable pour la texture : sans elle, l'AUROC de carpet passe de 0,78 à 0,35.
+- Des **zones petites** (16 px) sont indispensables pour les défauts fins de hazelnut : avec des zones de 32 px, l'AUROC passe de 0,85 à 0,71.
 - Le **filtre médian** est le meilleur filtre contre le bruit impulsionnel. Son effet est faible sur MVTec, qui est peu bruité.
 
 **Méthode** : aucun vrai défaut n'est utilisé pour entraîner ni pour choisir. Le choix se fait par **anomalies synthétiques**, et le seuil par **validation croisée** sur les images saines.
