@@ -14,12 +14,16 @@ preprocessing:                # Ch. 2 et Ch. 3
   normalize: minmax           # choisi au notebook 02-B : supprime le décalage d'éclairage train/test
   # Choix FINAL par catégorie (option B, étape 8) : pour chaque catégorie, la variante de prétraitement
   # au meilleur critère SYNTHÉTIQUE hors-pli dans l'ablation (aucun vrai défaut utilisé).
+  # « étape 8 » : valeurs du critère au moment du choix (ablation de l'époque) ;
+  # « actuel » : ablation refaite avec les détecteurs finaux (notebook 06), qui confirme le même choix.
   normalize_per_category:
-    bottle: none              # critère 0,996 (contre 0,980 avec minmax)
-    hazelnut: none            # critère 0,833 (contre 0,795 avec minmax)
-    carpet: localnorm         # éclairage non uniforme dans le test ; sans normalisation : critère 0,892
+    bottle: none              # étape 8 : critère 0,996 (contre 0,980 avec minmax) ; actuel : identique
+    hazelnut: none            # étape 8 : critère 0,833 (contre 0,795 avec minmax) ; actuel : 0,895 (contre 0,744)
+    carpet: localnorm         # éclairage non uniforme dans le test ; sans normalisation, critère à l'étape 8 : 0,892 ;
+                              # actuel : 0,956 avec localnorm, 0,907 sans normalisation, 0,876 avec minmax
   denoise_per_category:
-    carpet: none              # critère 0,917 (contre 0,900 avec le médian 3x3)
+    carpet: none              # étape 8 : critère 0,917 (contre 0,900 avec le médian 3x3) ;
+                              # actuel : le médian n'est plus comparé (la référence n'en utilise pas)
   clahe_clip: 2.0             # utilisé seulement si normalize: clahe
   align: true
   align_method: rotsearch     # choisi au notebook 02-C : ORB+RANSAC échoue entre objets différents
