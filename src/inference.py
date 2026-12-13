@@ -2,6 +2,8 @@
 
 image brute ─► prétraitement (gris, médian, normalisation, alignement) ─► caractéristiques
             ─► scores des zones (ensemble OC-SVM / IForest) ─► score d'image
+            ─► CONTRÔLE : image inexploitable (uniforme, ou objet non reconnu par l'alignement)
+                          =>  INVALIDE, aucune décision n'est rendue
             ─► DÉCISION : score > seuil  =>  ANOMALIE, sinon NORMALE
             ─► LOCALISATION : carte de chaleur des zones, reprojetée sur l'image d'origine
             ─► DESCRIPTION du défaut (Ch. 3, représentation des formes) :
@@ -42,9 +44,13 @@ class Prediction:
     aligned: np.ndarray | None = None   # image prétraitée (256 x 256)
     align_info: object = None
     time_ms: float = 0.0
+    valid: bool = True                  # False : image inexploitable, aucune décision
+    invalid_reason: str = ""
 
     @property
     def label(self) -> str:
+        if not self.valid:
+            return "INVALIDE"
         return "ANOMALIE" if self.is_anomaly else "NORMALE"
 
     def summary(self) -> dict:
@@ -108,11 +114,28 @@ class Inspector:
         self.z_threshold = inf.get("zone_z_threshold", 3.0)
         self.min_area_pct = inf.get("min_region_pct", 0.05)
         self.sigma = inf.get("heatmap_sigma", 4)
+        self.min_std = inf.get("min_image_std", 2.0)
 
     @classmethod
     def for_category(cls, category: str, cfg: dict) -> "Inspector":
         from src.data_loader import PROJECT_ROOT
         return cls(PROJECT_ROOT / cfg["paths"]["models"] / f"{category}_detector.joblib", cfg)
+
+    def check(self, raw: np.ndarray, info) -> str:
+        """Contrôle d'entrée : renvoie la raison du rejet, ou "" si l'image est exploitable.
+        - image presque uniforme : écart-type des niveaux de gris < min_image_std
+          (images MVTec : 7,4 au minimum) -> rien à analyser ;
+        - objets alignés : corrélation (NCC) avec l'image de référence < ok_ncc (0,5)
+          (images MVTec : 0,61 au minimum) -> l'objet attendu n'est pas reconnu.
+        Pour les textures (pas d'alignement), seul le premier test s'applique."""
+        from src.preprocessing import to_gray_resized
+        std = float(to_gray_resized(raw, self.det.pre.size).std())
+        if std < self.min_std:
+            return f"image presque uniforme (écart-type des niveaux de gris {std:.1f} < {self.min_std:g})"
+        if info.method != "none" and not info.ok:
+            return (f"objet « {self.det.category} » non reconnu : corrélation avec l'image de référence "
+                    f"{info.ncc:.2f} < {self.det.pre.aligner.ok_ncc:g} après alignement")
+        return ""
 
     def predict(self, image: np.ndarray | str | Path) -> Prediction:
         t0 = time.perf_counter()
@@ -127,11 +150,13 @@ class Inspector:
         if self.sigma:
             heat = cv2.GaussianBlur(heat, (0, 0), self.sigma)
         heat_orig = to_original(heat, info.matrix, raw.shape[:2])
-        is_anom = bool(score[0] > det.threshold_)
+        reason = self.check(raw, info)
+        is_anom = bool(score[0] > det.threshold_) and not reason
         regions = extract_regions(heat_orig, self.z_threshold, self.min_area_pct)[0] if is_anom else []
         n = int(round(np.sqrt(zs.size)))
         return Prediction(det.category, float(score[0]), float(det.threshold_), is_anom, zs.reshape(n, n),
-                          heat_orig, regions, raw, aligned, info, 1000 * (time.perf_counter() - t0))
+                          heat_orig, regions, raw, aligned, info, 1000 * (time.perf_counter() - t0),
+                          valid=not reason, invalid_reason=reason)
 
 
 # --------------------------------------------------------------------------- #
@@ -152,7 +177,7 @@ def render(pred: Prediction, gt_mask: np.ndarray | None = None, path: str | Path
         cv2.rectangle(rgb, (x, y), (x + w, y + h), (255, 0, 0), thick)
         cv2.putText(rgb, f"{k + 1}", (x, max(y - 8, 20)), cv2.FONT_HERSHEY_SIMPLEX, rgb.shape[0] / 700, (255, 0, 0), thick)
     fig, ax = plt.subplots(1, 3, figsize=(13, 4.6))
-    color = "red" if pred.is_anomaly else "green"
+    color = "darkorange" if not pred.valid else "red" if pred.is_anomaly else "green"
     ax[0].imshow(rgb); ax[0].set_title(f"{pred.label}  (score {pred.score:.2f} / seuil {pred.threshold:.2f})",
                                        color=color, fontweight="bold")
     ax[1].imshow(cv2.cvtColor(pred.original, cv2.COLOR_BGR2RGB))
@@ -163,6 +188,8 @@ def render(pred: Prediction, gt_mask: np.ndarray | None = None, path: str | Path
         f"prétraitée + alignée ({pred.align_info.method}, {pred.align_info.angle:.0f}°)")
     txt = "\n".join(f"{k + 1}: aire {r.area_pct:.2f} %, centre ({r.centroid[0]:.0f}, {r.centroid[1]:.0f}), "
                     f"boîte {r.bbox[2]}x{r.bbox[3]}" for k, r in enumerate(pred.regions[:4]))
+    if not pred.valid:
+        txt = f"image invalide : {pred.invalid_reason}"
     fig.text(0.01, 0.01, txt or "aucune région signalée", fontsize=8, family="monospace")
     for a in ax:
         a.axis("off")

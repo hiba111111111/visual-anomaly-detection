@@ -80,6 +80,15 @@ Exemple de sortie de `predict.py` :
     région 1: boîte x=279 y=281 560x619 px | aire 23.85 % | centroïde (576, 631) | z max 17.9
 ```
 
+**Images invalides.** Avant toute décision, `predict.py` et `app.py` vérifient que l'image est exploitable. Sinon, ils affichent
+`INVALIDE` et la raison, sans rendre de décision :
+- l'image est presque uniforme (écart-type des niveaux de gris < 2 ; les images MVTec sont toutes à 7,4 ou plus) ;
+- pour bottle et hazelnut, l'objet n'est pas reconnu : corrélation avec l'image de référence < 0,5 après alignement
+  (les images MVTec sont toutes à 0,61 ou plus). Une noisette envoyée au détecteur de bouteilles est ainsi rejetée.
+
+Pour carpet, il n'y a pas d'alignement, donc seul le premier test s'applique. Aucune des 310 images de test n'est rejetée,
+et les métriques sont inchangées.
+
 Durées indicatives (CPU) : environ 0,1 à 1,4 s par image en inférence ; de 5 à 40 minutes d'entraînement par catégorie
 (hazelnut est la plus longue : 961 zones). Les caractéristiques sont mises en cache dans `models/cache/`.
 
@@ -123,6 +132,45 @@ results/                    figures et tableaux de chaque notebook, prédictions
 5. **Inférence** (05) : la chaîne sur images brutes reproduit exactement l'apprentissage ; la région la plus anormale
    tombe sur le vrai défaut dans 80 à 100 % des cas.
 6. **Évaluation** (06) : métriques image, défaut et pixel ; ablation ; choix final du prétraitement par le critère sans étiquettes.
+
+### Pourquoi les détecteurs finaux n'utilisent ni l'histogramme par zone ni ORB/SIFT
+
+Le sujet cite les histogrammes d'intensité par zone et les descripteurs ORB/SIFT. Les deux sont **implémentés,
+calculés et mis en concurrence** dans la sélection (notebooks 03, 04 et 06). Le choix final est fait par la règle
+annoncée à l'avance : le meilleur critère **synthétique hors-pli**, sans aucun vrai défaut. C'est cette règle qui les écarte.
+
+1. **Histogramme par zone.** On compare les jeux de caractéristiques « toutes » (avec histogramme) et « sans_histogramme ».
+   Le critère de sélection est toujours meilleur sans l'histogramme. Le test, consulté seulement après coup, confirme ce choix :
+
+   | AUROC (meilleure config.) | bottle | hazelnut | carpet |
+   |---|---|---|---|
+   | critère synthétique : avec histogramme | 0,992 | 0,861 | 0,932 |
+   | critère synthétique : sans histogramme | **0,996** | **0,895** | **0,956** |
+   | test (rapport) : avec histogramme | 0,967 | 0,901 | 0,813 |
+   | test (rapport) : sans histogramme | **0,990** | **0,914** | **0,834** |
+
+   Ses 16 classes se recoupent avec les statistiques d'intensité (moyenne, écart-type, contraste), qui en sont des résumés,
+   et ajoutent du bruit sur des zones de 16 ou 32 px. Seule, la famille « histogramme » donne dans l'ablation une AUROC de test de
+   0,952 (bottle) et 0,713 (hazelnut), contre 0,987 et 0,869 pour les statistiques seules.
+   Exception honnête : sur **carpet**, l'histogramme seul (0,843 au test) dépasse le modèle retenu (0,810 dans l'ablation).
+   Le critère synthétique ne l'a pas vu (0,894 contre 0,900). Le retenir pour cette raison reviendrait à choisir sur le test.
+
+2. **ORB / SIFT** (sac de mots visuels, erreur de quantification, appariement avec la référence). Ces descripteurs ne sont
+   ajoutés au score que s'ils améliorent le critère d'au moins 0,005. Ce n'est le cas pour aucune catégorie :
+
+   | critère synthétique (test pour info) | bottle | hazelnut | carpet |
+   |---|---|---|---|
+   | zones seules | 0,996 (0,990) | **0,895** (0,846) | **0,956** (0,779) |
+   | zones + ORB/SIFT | 0,996 (0,979) | 0,873 (0,827) | 0,930 (0,675) |
+   | ORB/SIFT seuls, test | 0,910 | 0,656 | 0,449 |
+
+   Ce sont des descripteurs **globaux** : un défaut de 1 % de l'image ne change que quelques points clés sur 500.
+   Ils sont aussi conçus pour être **invariants** à l'éclairage et aux petites déformations, exactement ce qui trahit un défaut.
+   Pour l'alignement, ORB + RANSAC a aussi été testé et écarté (notebook 02 : 0 à 21 % de réussite entre deux objets différents).
+   ORB reste affiché dans l'interface `app.py` à titre illustratif.
+
+En résumé, histogrammes et ORB/SIFT font partie de la démarche comme **méthodes candidates évaluées**. Leur absence du modèle
+final est un **résultat** de la sélection sans vrai défaut, pas un oubli.
 
 **Limites** : critère de sélection peu fiable pour hazelnut et carpet ; 15 % de fausses alarmes sur bottle et hazelnut
 (mesurés sur 20 et 40 images seulement) ; localisation grossière (résolution des zones) ; approche classique limitée

@@ -1,0 +1,3 @@
+# Dépendances de l'interface (app.py), en plus de celles du projet
+-r requirements.txt
+streamlit==1.67.0

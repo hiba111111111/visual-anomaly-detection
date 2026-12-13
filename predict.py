@@ -30,6 +30,9 @@ def main():
 
     for p in paths:
         pred = insp.predict(p)
+        if not pred.valid:
+            print(f"{p.name:30s} INVALIDE  {pred.invalid_reason}")
+            continue
         print(f"{p.name:30s} {pred.label:9s} score {pred.score:6.2f} (seuil {pred.threshold:.2f})  {pred.time_ms:5.0f} ms")
         for k, r in enumerate(pred.regions, 1):
             x, y, w, h = r.bbox

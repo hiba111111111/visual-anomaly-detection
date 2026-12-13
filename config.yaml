@@ -67,6 +67,9 @@ inference:
   heatmap_sigma: 4            # lissage gaussien de la carte de chaleur (pixels, espace 256x256)
   zone_z_threshold: 3.0       # binarisation de la carte : z-score de zone > 3 (zones saines ~ N(0,1))
   min_region_pct: 0.05        # régions plus petites que 0,05 % de l'image ignorées
+  min_image_std: 2.0          # image rejetée (INVALIDE) si l'écart-type de ses niveaux de gris est < 2
+                              # (images MVTec : 7,4 au minimum) ; les objets sont aussi rejetés si
+                              # l'alignement échoue (corrélation < 0,5 ; images MVTec : 0,61 au minimum)
 
 paths:
   models: models
