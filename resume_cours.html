@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision par ordinateur : chapitres 1 à 3 et projet</title>
+<meta name="claude:search" content="Résumé animé et interactif des chapitres 1 à 3 du cours de vision par ordinateur (introduction, formation et prétraitement de l'image, bruit et filtrage) avec des démonstrations sur de vraies images MVTec AD, et le lien de chaque notion avec le projet de détection d'anomalies visuelles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#2b2b2b);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff3b5c);--ok:light-dark(#1f7a45,#4cc584);--c1:light-dark(#0b5cad,#5aa7f0);--c2:light-dark(#b25a00,#f0a04b);--c3:light-dark(#6b3fa0,#b48be6)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+img,canvas{max-width:100%;display:block}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.01em}
+h2{font-size:clamp(28px,4vw,44px);margin-bottom:14px}
+h3{font-size:21px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:4px}
+a{color:inherit}
+code{font:14px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(34px,5vw,68px);padding-inline:max(5vw,16px);border-top:6px solid var(--ink)}
+.in{max-width:1240px;margin:0 auto}
+.lead{font-size:19px;color:var(--mut);max-width:62ch}
+.mut{color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(22px,4vw,48px);align-items:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px}
+.scroll{overflow-x:auto}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+nav a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:2px solid var(--red);outline-offset:-2px}
+nav a i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.kp{background:var(--red)}
+
+/* chapitre */
+.chhead{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+.chnum{font-stretch:125%;font-weight:800;font-size:clamp(64px,10vw,120px);line-height:.8}
+.ch1 .chnum{color:var(--c1)}.ch2 .chnum{color:var(--c2)}.ch3 .chnum{color:var(--c3)}
+.ch1{--cc:var(--c1)}.ch2{--cc:var(--c2)}.ch3{--cc:var(--c3)}
+.concept{border-top:2px solid var(--line);padding-top:26px;margin-top:30px}
+.concept>.lab{font-size:13px;font-weight:800;color:var(--cc);letter-spacing:.04em;margin-bottom:6px}
+.card{background:var(--soft);border-radius:8px;padding:16px 18px}
+.card h3{font-size:17px}
+.f{font:600 16px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);border-left:4px solid var(--cc,var(--ink));padding:10px 14px;border-radius:4px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.proj{border:2px solid var(--red);border-radius:8px;padding:14px 16px 6px;margin-top:16px;position:relative}
+.proj::before{content:"DANS LE PROJET";position:absolute;top:-11px;left:12px;background:var(--bg);color:var(--red);font-size:12px;font-weight:800;padding:0 6px;letter-spacing:.06em}
+.proj p,.proj li{font-size:15.5px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.reveal.on{opacity:1;transform:none}
+
+/* contrôles */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:10px 0;font-size:14.5px}
+.ctl label{display:flex;gap:8px;align-items:center}
+input[type=range]{width:150px;accent-color:var(--red)}
+input[type=number],select{font:inherit;font-size:15px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:6.5em;min-height:38px}
+select{width:auto}
+button{font:inherit;font-weight:700;font-size:14.5px;padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+button:hover,button:focus-visible{background:var(--ink);color:var(--bg)}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+.out{font-weight:800;font-variant-numeric:tabular-nums}
+.big{font-stretch:112%;font-weight:800;font-size:clamp(26px,4vw,40px);line-height:1.05;color:var(--red);font-variant-numeric:tabular-nums}
+.cvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.cvs figure{margin:0}.cvs canvas{width:100%;aspect-ratio:1;border-radius:6px;image-rendering:pixelated;background:#000}
+.cvs canvas.wide{aspect-ratio:256/150;background:var(--soft);image-rendering:auto}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:5px}
+
+/* chaîne */
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
+@media(max-width:760px){.chain{grid-template-columns:minmax(0,1fr)}}
+.chain div{border:2px solid var(--line);border-radius:8px;padding:12px;animation:act 10s infinite;animation-delay:calc(var(--i)*2s - 10s)}
+.chain b{display:block;font-stretch:112%;font-size:17px}
+.chain small{color:var(--mut);display:block;font-size:13.5px;margin-top:4px}
+.chain em{display:block;font-style:normal;font-size:13px;color:var(--red);font-weight:700;margin-top:6px}
+@keyframes act{0%,18%{border-color:var(--red);transform:translateY(-5px);box-shadow:0 12px 26px -16px var(--red)}22%,100%{border-color:var(--line);transform:none;box-shadow:none}}
+
+/* frise */
+.tl{display:flex;gap:0;overflow-x:auto;padding:28px 0 8px;scroll-snap-type:x proximity}
+.tl div{flex:0 0 150px;border-top:4px solid var(--ink);padding:10px 12px 0 0;position:relative;scroll-snap-align:start}
+.tl div::before{content:"";position:absolute;top:-11px;left:0;width:18px;height:18px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.tl div.p::before{background:var(--red);border-color:var(--red)}
+.tl b{font-stretch:112%;font-size:22px;display:block}
+.tl small{font-size:13.5px;display:block;line-height:1.35}
+.tl div.p small{color:var(--red);font-weight:700}
+
+/* bits */
+.bits{display:grid;grid-template-columns:5em repeat(8,minmax(0,40px));gap:5px;align-items:center;margin:6px 0;font-size:14px}
+.bits button{min-height:40px;padding:0;border-radius:4px;font:800 17px ui-monospace,Consolas,monospace}
+.bits span.x{display:flex;align-items:center;justify-content:center;height:40px;border-radius:4px;background:var(--soft);font:800 17px ui-monospace,Consolas,monospace}
+.bits span.x.d{background:var(--red);color:#fff}
+
+/* grilles de nombres */
+.mx{display:inline-grid;gap:3px;font:600 14px ui-monospace,Consolas,monospace}
+.mx span{width:42px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:3px;transition:background .25s,color .25s}
+.mx span.pad{color:var(--mut);background:transparent;border:1px dashed var(--line)}
+.mx span.w{background:var(--cc,var(--red));color:#fff}
+.mx span.c{outline:3px solid var(--red);outline-offset:-3px}
+.mx span.done{background:light-dark(#dfe9f5,#1d2a3a)}
+.mx span.now{background:var(--red);color:#fff}
+.mx span.e{color:var(--mut)}
+.bayer{display:inline-grid;grid-template-columns:repeat(8,30px);gap:2px}
+.bayer span{height:30px;border-radius:2px;font:700 12px ui-monospace,monospace;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+.bayer .R{background:#d22}.bayer .G{background:#1a9a3a}.bayer .B{background:#2255d6}
+.bayer span.hl{outline:3px solid var(--ink);outline-offset:-1px}
+.bayer span.nb{opacity:.35}
+
+/* tableau */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700;border-bottom:2px solid var(--ink)}
+.tw{overflow-x:auto;margin:10px 0 18px}
+td .t{display:inline-block;font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px}
+.bars{display:grid;gap:8px;margin:8px 0 14px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:16px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar .fl{height:100%;width:var(--w);background:var(--ink);border-radius:3px;animation:grow 1.4s cubic-bezier(.2,.7,.2,1) both}
+.bar .fl.r{background:var(--red)}
+.bar .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+@keyframes grow{from{width:0}}
+
+/* schémas svg */
+svg.sch{width:100%;height:auto;background:var(--soft);border-radius:8px;display:block}
+svg.sch text{fill:var(--ink);font:600 13px Archivo,Arial,sans-serif}
+svg.sch .ink{stroke:var(--ink);fill:none;stroke-width:2}
+svg.sch .red{stroke:var(--red);fill:none;stroke-width:2.5}
+svg.sch .dash{stroke-dasharray:5 5}
+svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+
+/* quiz */
+.quiz{display:grid;gap:10px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:8px;padding:10px 14px}
+.q .a{grid-column:1/-1;font-size:14.5px;color:var(--mut);display:none}
+.q.shown .a{display:block}
+.q.ok{border-color:var(--ok)}.q.ko{border-color:var(--red)}
+.q div.btns{display:flex;gap:6px}
+
+/* héros */
+.hero{border-top:0}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+@media(max-width:760px){.map{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.map a{text-decoration:none;border-radius:8px;padding:16px;color:#fff;position:relative;overflow:hidden;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s}
+.map a:hover,.map a:focus-visible{transform:translateY(-4px)}
+.map a b{font-stretch:125%;font-size:48px;line-height:.9}
+.map a span{font-weight:700;font-size:16px;line-height:1.25}
+.map a small{display:block;font-weight:500;font-size:13px;opacity:.9;margin-top:4px}
+.map a::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;border:14px solid rgba(255,255,255,.18);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg) scale(1.1)}}
+.m1{background:var(--c1)}.m2{background:var(--c2)}.m3{background:var(--c3)}.mp{background:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+@media print{nav{display:none}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="scroll">
+<a href="#top"><i class="kp"></i>Carte</a>
+<a href="#ch1"><i class="k1"></i>Ch. 1 Introduction</a>
+<a href="#ch2"><i class="k2"></i>Ch. 2 Formation et prétraitement</a>
+<a href="#ch3"><i class="k3"></i>Ch. 3 Bruit et filtrage</a>
+<a href="#liens"><i class="kp"></i>Cours → projet</a>
+<a href="#formules"><i class="kp"></i>Formules</a>
+<a href="#quiz"><i class="kp"></i>Vrai ou faux</a>
+</div></nav>
+
+<header class="band hero" id="top"><div class="in">
+<p style="font-weight:700;color:var(--red);margin-bottom:12px">Vision par ordinateur · Prof. Houda Orchi · révision</p>
+<h1>Les chapitres 1 à 3,<br>vus depuis le projet</h1>
+<p class="lead" style="margin-top:16px">Chaque notion du cours est ici en trois temps : l'idée et sa formule, une démonstration à manipuler (souvent sur une vraie image MVTec AD), puis l'endroit où le projet de détection d'anomalies l'utilise, avec le résultat mesuré.</p>
+<div class="map">
+<a class="m1" href="#ch1"><b>1</b><span>Introduction<small>image = matrice, chaîne de traitement, histoire, descripteurs, apprentissage</small></span></a>
+<a class="m2" href="#ch2"><b>2</b><span>Formation et prétraitement<small>caméra, capteur, échantillonnage, couleur, formats, histogramme, géométrie</small></span></a>
+<a class="m3" href="#ch3"><b>3</b><span>Bruit et filtrage<small>modèles de bruit, convolution, filtres linéaires et d'ordre, qualité, forme</small></span></a>
+<a class="mp" href="#liens"><b>→</b><span>Le projet<small>détection d'anomalies sur bouteille, noisette et tapis : chaque brique vient du cours</small></span></a>
+</div>
+<svg class="sch" viewBox="0 0 900 120" style="margin-top:22px" role="img" aria-label="Le projet suit la chaîne du cours : image, prétraitement, caractéristiques, modèle, décision">
+<g font-weight="700">
+<rect x="10" y="30" width="150" height="60" rx="8" fill="var(--c2)"/><text x="85" y="57" text-anchor="middle" fill="#fff" style="fill:#fff">Image PNG</text><text x="85" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 2 : formation</text>
+<rect x="190" y="30" width="160" height="60" rx="8" fill="var(--c3)"/><text x="270" y="57" text-anchor="middle" style="fill:#fff">Prétraitement</text><text x="270" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 2 et 3 : gris, médian, alignement</text>
+<rect x="380" y="30" width="160" height="60" rx="8" fill="var(--c2)"/><text x="460" y="57" text-anchor="middle" style="fill:#fff">Caractéristiques</text><text x="460" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">stats, Sobel, résidu</text>
+<rect x="570" y="30" width="150" height="60" rx="8" fill="var(--c1)"/><text x="645" y="57" text-anchor="middle" style="fill:#fff">Modèle</text><text x="645" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 1 : ACP + OC-SVM</text>
+<rect x="750" y="30" width="140" height="60" rx="8" fill="var(--red)"/><text x="820" y="57" text-anchor="middle" style="fill:#fff">Décision</text><text x="820" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">seuil, contours</text>
+</g>
+<g class="red flow"><path d="M160 60H190M350 60H380M540 60H570M720 60H750"/></g>
+</svg>
+</div></header>
+
+<!-- ===================== CHAPITRE 1 ===================== -->
+<section class="band ch1" id="ch1"><div class="in">
+<div class="chhead"><span class="chnum">1</span><div><h2 style="margin:0">Introduction à la vision par ordinateur</h2><p class="mut" style="margin:6px 0 0">Ce qu'est une image pour une machine, comment on passe des pixels à une décision, et comment la discipline a évolué.</p></div></div>
+
+<div class="concept reveal"><div class="lab">1.1 · IMAGE NUMÉRIQUE</div>
+<div class="two"><div>
+<h3>Une image est une fonction, donc une matrice</h3>
+<p>Une image en niveaux de gris est un signal 2D : <b>I(x, y)</b> donne l'intensité au point (x, y). Numérisée, c'est une matrice H × W d'entiers (0 = noir, 255 = blanc en 8 bits). Une image couleur a trois matrices (canaux R, G, B).</p>
+<p><b>Traitement d'image</b> : image en entrée, image en sortie (débruiter, rehausser). <b>Vision par ordinateur</b> : image en entrée, <b>interprétation</b> en sortie (« cette noisette est fissurée, ici »).</p>
+<div class="proj"><p>Tout le pipeline travaille sur une matrice <code>uint8</code> de 256 × 256 en niveaux de gris (<code>to_gray_resized</code>, <code>src/preprocessing.py</code>). Le projet est bien de la <b>vision</b> : il sort une décision NORMALE / ANOMALIE et la position du défaut.</p></div>
+</div><div>
+<div class="cvs" style="grid-template-columns:minmax(0,1fr)"><figure><canvas id="pix" width="320" height="320" style="cursor:crosshair" aria-label="Noisette fissurée réduite à 16 par 16 pixels ; survolez pour lire les valeurs"></canvas><figcaption>Noisette MVTec réduite à 16 × 16 pixels. Survolez ou touchez : <span class="out" id="pixv">I(x, y) = …</span></figcaption></figure></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">1.2 · CHAÎNE DE TRAITEMENT</div>
+<h3>Des pixels à la décision, en cinq étapes</h3>
+<div class="chain">
+<div style="--i:0"><b>Acquisition</b><small>caméra, capteur, numérisation (Ch. 2)</small><em>projet : PNG MVTec AD</em></div>
+<div style="--i:1"><b>Prétraitement</b><small>débruiter, normaliser, aligner (Ch. 2 et 3)</small><em>projet : gris, médian, rotsearch</em></div>
+<div style="--i:2"><b>Analyse</b><small>extraire des caractéristiques</small><em>projet : stats, Sobel, résidu par zone</em></div>
+<div style="--i:3"><b>Interprétation</b><small>modèle appris (classification)</small><em>projet : ACP 95 % + OC-SVM</em></div>
+<div style="--i:4"><b>Décision</b><small>action, alarme, rapport</small><em>projet : seuil au 95ᵉ centile, boîtes</em></div>
+</div>
+<p class="mut">Le module en surbrillance défile : c'est exactement l'ordre de <code>Inspector.predict</code> dans <code>src/inference.py</code>.</p>
+</div>
+
+<div class="concept reveal"><div class="lab">1.3 · ÉVOLUTION</div>
+<h3>Quatre façons successives de faire de la vision</h3>
+<div class="cols">
+<div class="card"><h3>1. Modéliser</h3><p>Règles géométriques et physiques écrites à la main (Marr : primitives, contours).</p></div>
+<div class="card"><h3>2. Décrire</h3><p>Descripteurs conçus à la main : SIFT, HOG, SURF, ORB, histogrammes.</p></div>
+<div class="card"><h3>3. Apprendre</h3><p>Classifieurs appris sur ces descripteurs : KNN, SVM, ACP (Eigenfaces), puis réseaux (AlexNet).</p></div>
+<div class="card"><h3>4. Préentraîner</h3><p>Grands modèles préentraînés et réutilisés : ViT, CLIP, SAM.</p></div>
+</div>
+<div class="tl" role="list" aria-label="Frise chronologique">
+<div role="listitem"><b>1982</b><small>Marr : vision par niveaux de représentation</small></div>
+<div role="listitem"><b>1986</b><small>Canny : détecteur de contours</small></div>
+<div role="listitem" class="p"><b>1991</b><small>Eigenfaces : ACP sur des visages → l'ACP du projet</small></div>
+<div role="listitem"><b>2001</b><small>Viola-Jones : détection de visages</small></div>
+<div role="listitem" class="p"><b>2004</b><small>SIFT → testé dans le projet</small></div>
+<div role="listitem"><b>2005</b><small>HOG : histogrammes de gradients</small></div>
+<div role="listitem"><b>2006</b><small>SURF</small></div>
+<div role="listitem" class="p"><b>2011</b><small>ORB, binaire → testé dans le projet</small></div>
+<div role="listitem"><b>2012</b><small>AlexNet : l'apprentissage profond décolle</small></div>
+<div role="listitem"><b>2015</b><small>U-Net, YOLO</small></div>
+<div role="listitem"><b>2020+</b><small>ViT, CLIP, SAM : modèles préentraînés</small></div>
+</div>
+<div class="proj"><p>Le projet se place volontairement aux étapes <b>2 et 3</b> : des caractéristiques conçues à la main (statistiques, Sobel, résidu) et un classifieur appris classique (One-Class SVM), comme le demande le sujet. Les points rouges de la frise sont les outils du cours que le projet a réellement utilisés ou testés.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">1.4 · DESCRIPTEURS ET DISTANCE DE HAMMING</div>
+<div class="two"><div>
+<h3>Comparer deux points clés binaires</h3>
+<p>SIFT décrit un point clé par 128 réels (distance euclidienne). ORB le décrit par une chaîne de bits obtenue en comparant des paires de pixels. Deux descripteurs binaires se comparent par la <b>distance de Hamming</b> : le nombre de bits différents, soit le nombre de 1 dans le XOR.</p>
+<div class="f">d_H(a, b) = popcount(a XOR b)</div>
+<p>Cliquez sur les bits pour les changer. Exemple du cours : 10110101 et 10000111 donnent une distance de 3.</p>
+<div id="ham"></div>
+<p>Distance de Hamming : <span class="big" id="hamd">3</span></p>
+</div><div>
+<div class="card"><h3>Apprentissage supervisé (cours)</h3>
+<ul><li><b>KNN</b> : on classe un point d'après ses k voisins les plus proches.</li>
+<li><b>SVM</b> : on cherche la frontière qui sépare les classes avec la plus grande marge ; le noyau RBF la rend courbe.</li>
+<li><b>ACP</b> : on projette sur les directions de plus grande variance pour réduire la dimension.</li></ul>
+<h3>Exercice des patchs (ViT)</h3>
+<p>Image 224 × 224 en patchs de 16 × 16 : 224 / 16 = 14 patchs par côté, donc 14 × 14 = <b>196 patchs</b>.</p></div>
+<div class="proj"><ul>
+<li><b>ORB et SIFT</b> sont extraits puis regroupés en sac de mots visuels (K-Means, 64 mots, <code>src/features.py</code>). Seuls, ils donnent une AUROC test de 0,910 (bouteille), 0,656 (noisette) et 0,449 (tapis) : ils ne sont pas retenus dans les détecteurs finaux.</li>
+<li><b>ORB avec distance de Hamming et RANSAC</b> a été testé pour aligner les images : il ne réussit que 21 % du temps sur la bouteille et 0 % sur la noisette (notebook 02-C). La recherche de rotation par corrélation l'a remplacé.</li>
+<li><b>SVM</b> devient le <b>One-Class SVM</b> (noyau RBF, ν = 0,05) : on n'a que des images saines, donc on apprend une frontière autour d'elles.</li>
+<li>L'<b>ACP</b> garde 95 % de la variance des caractéristiques avant le SVM.</li>
+<li>Le découpage en <b>zones</b> rappelle les patchs : 32 px avec un pas de 16, soit 15 × 15 = 225 zones (961 zones de 16 px pour la noisette).</li></ul></div>
+</div></div></div>
+</div></section>
+
+<!-- ===================== CHAPITRE 2 ===================== -->
+<section class="band ch2" id="ch2"><div class="in">
+<div class="chhead"><span class="chnum">2</span><div><h2 style="margin:0">Formation et prétraitement de l'image</h2><p class="mut" style="margin:6px 0 0">De la scène 3D au fichier, puis les transformations qui préparent l'image à l'analyse.</p></div></div>
+
+<div class="concept reveal"><div class="lab">2.1 · MODÈLE STÉNOPÉ</div>
+<div class="two"><div>
+<h3>Projeter un point 3D sur le capteur</h3>
+<p>Un point (X, Y, Z) de la scène se projette en pixel (u, v). Plus l'objet est loin (Z grand), plus son image est petite. fx et fy sont les focales en pixels et (cx, cy) le point principal : ce sont les paramètres <b>intrinsèques</b>, estimés par <b>calibration</b> avec un damier.</p>
+<div class="f">u = fx · X / Z + cx &nbsp;&nbsp; v = fy · Y / Z + cy</div>
+<div class="ctl"><label>Z (m) <input type="range" id="pz" min="0.5" max="5" step="0.1" value="2"></label><label>X (m) <input type="range" id="px" min="0.05" max="0.6" step="0.01" value="0.3"></label></div>
+<p>Avec fx = 800 px et cx = 320 px : u = 800 × <span id="pxv">0,30</span> / <span id="pzv">2,0</span> + 320 = <span class="big" id="pu">440 px</span></p>
+</div><div>
+<svg class="sch" viewBox="0 0 520 260" id="pinsvg" role="img" aria-label="Schéma du sténopé : un rayon part de l'objet, passe par le centre optique et coupe le plan image">
+<line x1="20" y1="200" x2="510" y2="200" class="ink dash"/>
+<line x1="150" y1="40" x2="150" y2="220" class="ink"/>
+<text x="118" y="240">plan image</text>
+<circle cx="70" cy="200" r="6" fill="var(--ink)"/><text x="40" y="226">centre C</text>
+<line id="pobj" x1="300" y1="200" x2="300" y2="120" stroke="var(--c2)" stroke-width="6"/>
+<line id="pray" x1="70" y1="200" x2="300" y2="120" class="red flow"/>
+<circle id="pimg" cx="150" cy="172" r="6" fill="var(--red)"/>
+<text id="pzlab" x="300" y="222" text-anchor="middle">Z</text>
+<text x="160" y="60">f</text>
+</svg>
+<div class="cols" style="margin-top:14px">
+<div class="card"><h3>Capteur CCD ou CMOS</h3><p>Chaque photosite convertit la lumière en charge. CMOS : lecture par pixel, moins cher et rapide ; CCD : lecture en série, plus uniforme.</p></div>
+<div class="card"><h3>Exposition</h3><p>Temps d'exposition (flou de bougé), gain (amplifie aussi le bruit), obturateur <b>global</b> (tout en même temps) ou <b>rolling</b> (ligne par ligne, déforme les objets rapides).</p></div>
+</div>
+</div></div>
+<div class="proj"><p>Les images MVTec sont prises par une caméra fixe et un éclairage contrôlé, mais pas parfaitement identiques : la noisette tourne et se déplace, et le tapis a un éclairage non uniforme dans le test. Le projet compense par l'<b>alignement</b> et la <b>normalisation</b> (plus bas), pas par une calibration.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.2 · MATRICE DE BAYER ET DÉMOSAÏÇAGE</div>
+<div class="two"><div>
+<h3>Un seul filtre de couleur par photosite</h3>
+<p>Le capteur ne voit qu'une couleur par pixel, selon le motif <b>RGGB</b> : 50 % de vert (l'œil y est le plus sensible), 25 % de rouge, 25 % de bleu. Le <b>démosaïçage</b> reconstruit les deux couleurs manquantes ; en bilinéaire, c'est la moyenne des voisins qui ont cette couleur.</p>
+<p>Cliquez sur une case : <span class="out" id="bayv">sur un pixel R, G = moyenne des 4 voisins en croix, B = moyenne des 4 voisins en diagonale.</span></p>
+<p class="mut">Chaîne de l'appareil : RAW (mosaïque brute) → démosaïçage → balance des blancs → gamma → compression JPEG.</p>
+</div><div><div class="bayer" id="bayer" aria-label="Motif de Bayer"></div></div></div>
+<div class="proj"><p>MVTec fournit des PNG déjà démosaïqués. Le projet convertit tout en niveaux de gris : la couleur n'apporte presque rien pour ces défauts (fissures, rayures, taches), et une seule matrice divise la mémoire par 3.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.3 · ÉCHANTILLONNAGE ET QUANTIFICATION</div>
+<div class="two"><div>
+<h3>Numériser l'espace et l'intensité</h3>
+<p><b>Échantillonnage</b> : on discrétise l'espace (le pas entre deux pixels fixe la définition). <b>Quantification</b> : on discrétise l'intensité sur m bits, soit <b>L = 2<sup>m</sup></b> niveaux.</p>
+<div class="f">Nyquist : fe ≥ 2 · fmax</div>
+<p>Si l'on échantillonne trop peu, les détails fins se replient en faux motifs : c'est le <b>repliement</b> (aliasing). Il faut donc lisser avant de réduire.</p>
+<div class="ctl"><label>pas (px) <input type="range" id="sq_s" min="0" max="4" step="1" value="0"></label><label>bits m <input type="range" id="sq_m" min="1" max="8" step="1" value="8"></label></div>
+<p>Pas <span class="out" id="sq_sv">1</span> px, <span class="out" id="sq_lv">L = 256</span> niveaux, mémoire <span class="out" id="sq_mem"></span></p>
+<div class="card"><h3>Calculateur de Nyquist</h3>
+<div class="ctl"><label>fmax (cycles/mm) <input type="number" id="ny_f" value="40" min="1"></label></div>
+<p>fe ≥ <span class="out" id="ny_fe"></span> échantillons/mm, donc pas ≤ <span class="out" id="ny_p"></span></p></div>
+</div><div>
+<div class="cvs" style="grid-template-columns:minmax(0,1fr)"><figure><canvas id="sq" aria-label="Bouteille MVTec rééchantillonnée et requantifiée"></canvas><figcaption>Bouteille MVTec (vue de dessus). Augmentez le pas pour voir la pixellisation et baissez m pour voir les aplats de quantification (contours parasites).</figcaption></figure></div>
+</div></div>
+<div class="proj"><p>Les images MVTec (900 à 1024 px) sont réduites à 256 × 256 avec <code>cv2.INTER_AREA</code> (<code>src/preprocessing.py:28</code>) : chaque pixel de sortie est la <b>moyenne</b> du bloc d'origine, ce qui fait office de filtre anti-repliement avant le sous-échantillonnage. La quantification reste à 8 bits (256 niveaux).</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.4 · DÉFINITION, RÉSOLUTION, MÉMOIRE</div>
+<div class="cols">
+<div class="card"><h3>Définition et ppp</h3><p>La <b>définition</b> est le nombre de pixels (L × H). La <b>résolution</b> est la densité, en pixels par pouce (1 pouce = 2,54 cm).</p>
+<div class="f" style="font-size:14px">taille (cm) = pixels / ppp × 2,54</div>
+<div class="ctl"><label>L <input type="number" id="pp_w" value="3000"></label><label>H <input type="number" id="pp_h" value="2000"></label><label>ppp <input type="number" id="pp_r" value="300"></label></div>
+<p>Impression : <span class="out" id="pp_o"></span></p></div>
+<div class="card"><h3>Mémoire d'une image</h3>
+<div class="f" style="font-size:14px">octets = H × W × C × b / 8</div>
+<div class="ctl"><label>H <input type="number" id="me_h" value="1080"></label><label>W <input type="number" id="me_w" value="1920"></label><label>C <input type="number" id="me_c" value="3"></label><label>b <input type="number" id="me_b" value="8"></label><label>compression <input type="number" id="me_k" value="6"></label></div>
+<p><span class="out" id="me_o"></span></p></div>
+<div class="card"><h3>Matricielle ou vectorielle</h3><p><b>Bitmap</b> (matricielle) : une grille de pixels, qui se pixellise à l'agrandissement. <b>Vectorielle</b> : des formes décrites mathématiquement (SVG), agrandissables sans perte. Les schémas de cette page sont vectoriels, les images MVTec sont matricielles.</p></div>
+</div>
+<div class="proj"><p>Une image du projet de 256 × 256 en gris 8 bits occupe 256 × 256 × 1 × 8 / 8 = <b>65 536 octets</b>, contre 1024 × 1024 × 3 = 3 145 728 octets pour une image MVTec couleur de 1024 × 1024 : c'est 48 fois moins, ce qui rend possible les 5 plis de validation croisée sur un PC portable.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.5 · ESPACES COULEUR</div>
+<div class="two"><div>
+<h3>RGB → HSV</h3>
+<p>RGB mélange la couleur et la lumière. HSV les sépare : <b>H</b> la teinte (angle), <b>S</b> la saturation (pureté), <b>V</b> la valeur (luminosité). C'est utile pour segmenter une couleur malgré des variations d'éclairage.</p>
+<div class="f" style="font-size:14px">V = max · S = (max − min) / max · H = 60° × (…) selon le canal max</div>
+<div class="ctl"><label>couleur <input type="color" id="hsv_c" value="#be6e23" style="width:60px;height:40px;border:0;background:none"></label></div>
+<p>RGB = <span class="out" id="hsv_rgb"></span> → HSV = <span class="out" id="hsv_o"></span></p>
+<p class="mut" id="hsv_g"></p>
+</div><div>
+<div class="card"><h3>Formats de fichier</h3>
+<ul><li><b>RAW</b> : données brutes du capteur, sans perte, très lourd.</li>
+<li><b>PNG</b> : compression <b>sans perte</b>.</li>
+<li><b>JPEG</b> : compression <b>avec perte</b>. Il découpe l'image en blocs 8 × 8, applique une DCT, puis divise chaque coefficient par un pas Q et arrondit : c'est là qu'on perd de l'information.</li></ul>
+<div class="ctl"><label>coefficient DCT <input type="number" id="jp_c" value="53"></label><label>pas Q <input type="number" id="jp_q" value="10" min="1"></label></div>
+<p>round(<span id="jp_a"></span>) × Q = <span class="out" id="jp_o"></span>, erreur <span class="out" id="jp_e"></span></p></div>
+</div></div>
+<div class="proj"><p>MVTec est distribué en <b>PNG</b> : aucun artefact JPEG de blocs 8 × 8 ne peut être confondu avec une rayure. C'est important, car le projet cherche des écarts de quelques niveaux de gris.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.6 · TRANSFORMATIONS PONCTUELLES ET HISTOGRAMME</div>
+<h3>g(x, y) = T( f(x, y) ) : chaque pixel est transformé seul</h3>
+<div class="ctl" id="pt_modes"></div>
+<div class="ctl"><label id="pt_gl">γ <input type="range" id="pt_g" min="0.2" max="3" step="0.05" value="0.5"></label><span>f = 128 → g = <span class="out" id="pt_ex"></span></span></div>
+<div class="cvs">
+<figure><canvas id="pt_in"></canvas><figcaption>entrée f (noisette fissurée)</figcaption></figure>
+<figure><canvas id="pt_out"></canvas><figcaption>sortie g = T(f)</figcaption></figure>
+<figure><canvas id="pt_curve" class="wide" width="256" height="150"></canvas><figcaption>courbe T : f en abscisse, g en ordonnée</figcaption></figure>
+<figure><canvas id="pt_h" class="wide" width="256" height="150"></canvas><figcaption>histogramme : entrée en gris, sortie en rouge</figcaption></figure>
+</div>
+<p id="pt_txt" class="mut" style="margin-top:10px"></p>
+<div class="cols" style="margin-top:12px">
+<div class="card"><h3>Luminance et contraste</h3><div class="f" style="font-size:13.5px">luminance = moyenne des pixels</div><div class="f" style="font-size:13.5px">contraste = écart-type, ou (max − min)/(max + min)</div></div>
+<div class="card"><h3>Histogramme</h3><p>h(k) = nombre de pixels de niveau k ; normalisé, p(k) = h(k)/N ; cumulé, CDF(k) = Σ p(i).</p><div class="f" style="font-size:13.5px">égalisation : T(k) = round((L − 1) · CDF(k))</div></div>
+<div class="card"><h3>Opérations entre images</h3><div class="f" style="font-size:13.5px">addition : min(f1 + f2, 255)</div><div class="f" style="font-size:13.5px">soustraction : max(f1 − f2, 0)</div><p>La soustraction révèle ce qui a changé : mouvement entre deux images, ou <b>défaut</b> par rapport à une référence.</p></div>
+</div>
+<div class="proj"><ul>
+<li>Les caractéristiques de chaque zone sont exactement ces formules : <b>moyenne</b> (luminance), <b>écart-type</b> et <b>(max − min)/(max + min)</b> (contraste), plus un <b>histogramme</b> de 16 classes (<code>src/features.py</code>).</li>
+<li>La <b>soustraction</b> est au cœur du projet : le résidu |I − I<sub>réf</sub>| entre l'image alignée et l'image de référence (médiane des images saines alignées) fait ressortir le défaut.</li>
+<li><b>Normalisation</b> (notebook 02-B) : sur la noisette, l'écart d'histogramme entre le test et la validation vaut 2,245 sans normalisation, 0,955 avec l'étirement min-max et 0,997 avec l'égalisation (1 est l'idéal). CLAHE ne corrige rien (2,225).</li>
+<li>Choix final : aucune normalisation pour la bouteille et la noisette, et pour le tapis une normalisation locale (on soustrait le fond estimé par un flou gaussien, puis on divise par le contraste local). Sans elle, l'AUROC test du tapis tombe de 0,779 à 0,351.</li>
+<li>Un histogramme seul ne suffit pas : l'histogramme <b>global</b> donne une AUROC de 0,52 sur la bouteille, et l'histogramme par zone seul donne 0,446 sur la noisette, contre 0,869 avec les statistiques.</li></ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.7 · SEUILLAGE ET MESURES DE FORME</div>
+<div class="two"><div>
+<h3>Seuil fixe, Otsu ou adaptatif</h3>
+<p><b>Fixe</b> : pixel blanc si f > T. <b>Otsu</b> : choisit T automatiquement en maximisant la variance <b>entre</b> les deux classes de l'histogramme. <b>Adaptatif</b> : un seuil par voisinage (moyenne locale − C), qui résiste à un éclairage non uniforme ; Otsu, qui est un seuil global, n'y résiste pas.</p>
+<div class="ctl" id="th_modes"></div>
+<div class="ctl"><label id="th_tl">T <input type="range" id="th_t" min="0" max="255" value="100"></label><label><input type="checkbox" id="th_l"> éclairage non uniforme</label></div>
+<p>Seuil : <span class="out" id="th_v"></span></p>
+<div class="card"><h3>Mesures sur la région blanche</h3><p id="th_m"></p><p class="mut" style="font-size:14px">aire = m₀₀ (nombre de pixels), centroïde = (m₁₀/m₀₀, m₀₁/m₀₀), boîte englobante = min et max de x et de y.</p></div>
+</div><div>
+<div class="cvs"><figure><canvas id="th_in"></canvas><figcaption>entrée</figcaption></figure><figure><canvas id="th_out"></canvas><figcaption>binaire, boîte et centroïde en rouge</figcaption></figure></div>
+</div></div>
+<div class="proj"><ul>
+<li><b>Otsu</b> donne le masque de l'objet (<code>cv2.THRESH_OTSU</code>, <code>src/preprocessing.py:95</code>) après un flou gaussien 5 × 5 ; on garde le plus grand contour, puis son <b>centroïde par les moments</b> (<code>preprocessing.py:108</code>) sert à recentrer l'objet avant l'alignement.</li>
+<li>La carte d'anomalie est binarisée avec un <b>seuil fixe</b> z > 3 (les zones saines suivent à peu près une loi N(0, 1)).</li>
+<li>Chaque région détectée est mesurée avec <code>findContours</code>, <code>contourArea</code> (aire), <code>boundingRect</code> (boîte) et <code>moments</code> (centroïde) dans <code>src/inference.py:92-100</code> : ce sont les boîtes rouges de l'interface Streamlit.</li></ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.8 · TRANSFORMATIONS GÉOMÉTRIQUES</div>
+<div class="two"><div>
+<h3>Coordonnées homogènes : tout devient un produit de matrices</h3>
+<p>On écrit un point (x, y) sous la forme (x, y, 1). La translation, la rotation, le changement d'échelle, la réflexion et le cisaillement deviennent alors des matrices 3 × 3 qu'on <b>compose</b> par simple produit. Un changement d'échelle autour d'un point fixe p s'écrit T(p) · S · T(−p).</p>
+<div class="ctl"><label>tx <input type="range" id="g_tx" min="-80" max="80" value="0"></label><label>ty <input type="range" id="g_ty" min="-80" max="80" value="0"></label><label>θ <input type="range" id="g_r" min="-180" max="180" value="20"></label><label>échelle <input type="range" id="g_s" min="0.4" max="1.8" step="0.05" value="1"></label><label>cisaillement <input type="range" id="g_sh" min="-1" max="1" step="0.05" value="0"></label><label><input type="checkbox" id="g_f"> réflexion</label></div>
+<div class="f" id="g_m" style="white-space:pre;font-size:14px"></div>
+</div><div>
+<svg class="sch" viewBox="-160 -160 320 320" id="gsvg" role="img" aria-label="Une forme en F avant et après la transformation"><line x1="-160" y1="0" x2="160" y2="0" stroke="var(--line)"/><line x1="0" y1="-160" x2="0" y2="160" stroke="var(--line)"/><polygon id="g_o" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/><polygon id="g_t" fill="var(--c2)" fill-opacity=".25" stroke="var(--red)" stroke-width="3"/></svg>
+</div></div>
+<div class="proj"><ul>
+<li>L'<b>alignement</b> (rotation + translation) estime pour chaque noisette ou bouteille une matrice affine : centroïde Otsu, recherche de la rotation par corrélation (NCC), puis affinage ECC. Sur la noisette, l'écart-type moyen entre images alignées baisse de 21,9 à 21,0 ; sur la bouteille, la NCC atteint 0,996.</li>
+<li>La fonction <code>_h()</code> passe la matrice 2 × 3 en coordonnées homogènes 3 × 3 pour la <b>composer et l'inverser</b> : la carte de chaleur, calculée dans l'image alignée, est remise sur l'image d'origine avec la transformation inverse (<code>src/inference.py:85</code>).</li>
+<li>L'anomalie synthétique « cutpaste » copie un morceau, le fait tourner et le recolle ailleurs (<code>src/synthetic.py:81</code>).</li></ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">2.9 · INTERPOLATION</div>
+<div class="two"><div>
+<h3>Que vaut l'image entre deux pixels ?</h3>
+<p>Après une rotation, un pixel de sortie tombe entre quatre pixels d'entrée, et il faut <b>interpoler</b>.</p>
+<ul><li><b>Plus proche voisin</b> : la valeur la plus proche, sans moyenne. Rapide, crénelé, mais garde les valeurs d'origine.</li>
+<li><b>Bilinéaire</b> : moyenne des 4 voisins pondérée par la proximité.</li>
+<li><b>Bicubique</b> : 16 voisins, plus net, mais peut <b>dépasser</b> les valeurs d'origine (halos).</li>
+<li><b>Lanczos4</b> : 8 × 8 voisins, très net. <b>INTER_AREA</b> : moyenne du bloc couvert, idéale pour réduire.</li></ul>
+<div class="ctl"><label>a(0,0) <input type="number" id="ip_a" value="60"></label><label>b(1,0) <input type="number" id="ip_b" value="95"></label><label>c(0,1) <input type="number" id="ip_c" value="80"></label><label>d(1,1) <input type="number" id="ip_d" value="70"></label></div>
+<div class="ctl"><label>dx <input type="range" id="ip_x" min="0" max="1" step="0.05" value="0.25"></label><label>dy <input type="range" id="ip_y" min="0" max="1" step="0.05" value="0.6"></label></div>
+<p>Poids : <span class="out" id="ip_w"></span><br>Bilinéaire = <span class="big" id="ip_o"></span> · plus proche voisin = <span class="out" id="ip_n"></span></p>
+</div><div>
+<svg class="sch" viewBox="0 0 300 300" id="ipsvg" role="img" aria-label="Interpolation bilinéaire entre quatre pixels"><rect x="50" y="50" width="200" height="200" fill="none" stroke="var(--line)" stroke-width="2"/>
+<rect id="ip_ra" fill="var(--c2)" fill-opacity=".18"/><rect id="ip_rb" fill="var(--c1)" fill-opacity=".18"/><rect id="ip_rc" fill="var(--c3)" fill-opacity=".18"/><rect id="ip_rd" fill="var(--red)" fill-opacity=".18"/>
+<g font-weight="800"><circle cx="50" cy="50" r="9" fill="var(--ink)"/><text x="22" y="40">a</text><circle cx="250" cy="50" r="9" fill="var(--ink)"/><text x="262" y="40">b</text><circle cx="50" cy="250" r="9" fill="var(--ink)"/><text x="22" y="275">c</text><circle cx="250" cy="250" r="9" fill="var(--ink)"/><text x="262" y="275">d</text></g>
+<circle id="ip_p" r="8" fill="var(--red)"/></svg>
+<p class="mut" style="font-size:14px;margin-top:8px">Chaque coin pèse l'aire du rectangle <b>opposé</b> : plus le point est proche d'un coin, plus ce coin compte.</p>
+<div class="card"><h3>Dépassement bicubique</h3>
+<div class="ctl"><label>p0 <input type="number" id="bc0" value="0"></label><label>p1 <input type="number" id="bc1" value="100"></label><label>p2 <input type="number" id="bc2" value="100"></label><label>p3 <input type="number" id="bc3" value="0"></label></div>
+<p>(−p0 + 9 p1 + 9 p2 − p3) / 16 = <span class="out" id="bc_o"></span></p></div>
+</div></div>
+<div class="proj"><ul>
+<li>Les images alignées utilisent <code>INTER_LINEAR</code> (bilinéaire). Les <b>masques de vérité terrain</b> utilisent <code>INTER_NEAREST</code> (<code>src/preprocessing.py:347-348</code>), car une moyenne créerait des valeurs entre 0 et 1, qui ne sont ni défaut ni sain.</li>
+<li>Les pixels qui sortent de l'image sont complétés par <b>réplication du bord</b> (<code>BORDER_REPLICATE</code>), ce qui évite un cadre noir que le modèle prendrait pour un défaut.</li></ul></div>
+</div>
+</div></section>
+
+<!-- ===================== CHAPITRE 3 ===================== -->
+<section class="band ch3" id="ch3"><div class="in">
+<div class="chhead"><span class="chnum">3</span><div><h2 style="margin:0">Bruit, filtrage et restauration</h2><p class="mut" style="margin:6px 0 0">D'où vient la dégradation, comment la diagnostiquer, quel filtre choisir et comment mesurer le résultat.</p></div></div>
+
+<div class="concept reveal"><div class="lab">3.1 · MODÈLE DE DÉGRADATION</div>
+<div class="two"><div>
+<h3>g = h * f + n</h3>
+<p>L'image observée g est l'image idéale f <b>convoluée</b> par la réponse du système h (flou optique, bougé), à laquelle s'ajoute un bruit n (capteur, électronique, transmission).</p>
+<ul><li><b>Additif</b> : g = f + n (bruit thermique, gaussien).</li>
+<li><b>Multiplicatif</b> : g = f · n (chatoiement, speckle).</li>
+<li><b>Convolution</b> : g = h * f, c'est le <b>flou</b>. Un flou n'est pas un bruit : il ne se corrige pas avec le même outil.</li></ul>
+<p><b>Diagnostiquer avant de filtrer</b> : un bruit impulsionnel appelle un médian, un bruit gaussien un filtre gaussien ou NLM, un flou une déconvolution.</p>
+</div><div>
+<svg class="sch" viewBox="0 0 520 170" role="img" aria-label="Schéma de dégradation : f passe par h, puis on ajoute n pour obtenir g">
+<rect x="10" y="60" width="80" height="50" rx="6" fill="var(--c1)"/><text x="50" y="91" text-anchor="middle" style="fill:#fff;font-size:18px;font-weight:800">f</text>
+<rect x="150" y="60" width="110" height="50" rx="6" fill="var(--c3)"/><text x="205" y="83" text-anchor="middle" style="fill:#fff;font-weight:800">h *</text><text x="205" y="100" text-anchor="middle" style="fill:#fff;font-size:11px">flou du système</text>
+<circle cx="330" cy="85" r="24" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="330" y="92" text-anchor="middle" style="font-size:22px;font-weight:800">+</text>
+<rect x="290" y="0" width="80" height="34" rx="6" fill="var(--red)"/><text x="330" y="22" text-anchor="middle" style="fill:#fff;font-weight:800">bruit n</text>
+<rect x="420" y="60" width="90" height="50" rx="6" fill="var(--ink)"/><text x="465" y="91" text-anchor="middle" style="fill:var(--bg);font-size:18px;font-weight:800">g</text>
+<g class="red flow"><path d="M90 85H150M260 85H306M330 34V61M354 85H420"/></g>
+<text x="10" y="150" class="mut">restauration : retrouver f à partir de g</text>
+</svg></div></div></div>
+
+<div class="concept reveal"><div class="lab">3.2 · TYPES DE BRUIT ET FILTRES (DÉMO RÉELLE)</div>
+<h3>Ajoutez un bruit, appliquez un filtre, lisez le PSNR</h3>
+<div class="cols" style="margin-bottom:10px">
+<div class="card"><h3>Gaussien</h3><p>Chaque pixel est décalé d'une valeur tirée d'une loi normale N(0, σ²). Origine : électronique, chaleur.</p></div>
+<div class="card"><h3>Poivre et sel</h3><p>Impulsionnel : quelques pixels forcés à 0 ou 255. Origine : pixels morts, erreurs de transmission.</p></div>
+<div class="card"><h3>Poisson</h3><p>Bruit de photons : E = Var = λ. Il dépend du signal (plus fort dans les zones claires).</p></div>
+<div class="card"><h3>Uniforme</h3><p>Valeurs réparties uniformément ; typique de l'erreur de quantification.</p></div>
+</div>
+<div class="ctl"><span>bruit :</span><span id="nz_modes" style="display:contents"></span><label>intensité <input type="range" id="nz_a" min="1" max="10" value="5"></label></div>
+<div class="ctl"><span>filtre :</span><span id="fl_modes" style="display:contents"></span></div>
+<div class="cvs">
+<figure><canvas id="nz_c"></canvas><figcaption>image propre f</figcaption></figure>
+<figure><canvas id="nz_n"></canvas><figcaption>bruitée g : PSNR <span class="out" id="nz_p1"></span></figcaption></figure>
+<figure><canvas id="nz_f"></canvas><figcaption>filtrée : PSNR <span class="out" id="nz_p2"></span>, <span id="nz_gain"></span></figcaption></figure>
+</div>
+<p class="mut" id="nz_txt" style="margin-top:10px"></p>
+<div class="proj"><p>Le notebook 02-A fait exactement cette expérience sur les images d'entraînement, et c'est ce qui justifie le <b>médian 3 × 3</b> retenu (<code>config.yaml</code> : <code>denoise: median</code>) :</p>
+<div class="two"><div><b style="font-size:14px">Poivre et sel 5 % : PSNR (dB)</b><div class="bars" id="bars_sp"></div></div><div><b style="font-size:14px">Gaussien σ = 15 : PSNR (dB)</b><div class="bars" id="bars_g"></div></div></div>
+<p>Sur le poivre et sel, le médian 3 × 3 passe de 17,70 à <b>34,85 dB</b> (SSIM de 0,444 à 0,913), alors que le bilatéral ne fait rien (17,72 dB). Sur le gaussien, le filtre gaussien est le meilleur (29,79 dB), mais le médian reste proche (28,80 dB). Le tapis n'utilise pas de médian : sur cette texture, le critère était meilleur sans lui (0,917 contre 0,900).</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">3.3 · CONVOLUTION PAS À PAS</div>
+<h3>On fait glisser un noyau 3 × 3 sur l'image</h3>
+<div class="f">g(x, y) = Σᵢ Σⱼ h(i, j) · f(x − i, y − j)</div>
+<p>La vraie convolution retourne le noyau de 180° ; <code>cv2.filter2D</code> calcule une corrélation (sans retournement). Pour un noyau symétrique (moyenne, gaussien), c'est identique. <b>Passe-bas</b> : coefficients positifs, de somme 1 (lisse). <b>Passe-haut</b> : coefficients de somme nulle (garde les contours, renvoie 0 sur une zone uniforme).</p>
+<div class="ctl"><span>noyau :</span><span id="cv_k" style="display:contents"></span></div>
+<div class="ctl"><span>bords :</span><span id="cv_b" style="display:contents"></span><button id="cv_play">▶ lecture</button></div>
+<div class="two" style="align-items:center">
+<div><p class="mut" style="font-size:13.5px;margin:0 0 6px">entrée complétée (bords en pointillés) ; le cadre rouge est la fenêtre 3 × 3</p><div class="mx" id="cv_in" style="grid-template-columns:repeat(7,42px)"></div></div>
+<div><p class="mut" style="font-size:13.5px;margin:0 0 6px">noyau</p><div class="mx" id="cv_kk" style="grid-template-columns:repeat(3,42px)"></div>
+<p class="mut" style="font-size:13.5px;margin:12px 0 6px">sortie (cliquez une case)</p><div class="mx" id="cv_out" style="grid-template-columns:repeat(5,42px)"></div></div>
+</div>
+<div class="f" id="cv_calc" style="white-space:normal;margin-top:14px"></div>
+<p class="mut" style="font-size:14px">Bords : <b>zéros</b> (assombrit le cadre), <b>réplication</b> (recopie le pixel du bord), <b>réflexion</b> (effet miroir). L'entrée contient un pixel aberrant à 200 et un contour : comparez la moyenne, qui l'étale, et le médian, qui l'efface.</p>
+<div class="proj"><ul>
+<li><b>Sobel</b>, un passe-haut, mesure l'énergie de gradient de chaque zone (<code>src/features.py:79-80</code>). Seul, il donne une AUROC de 0,971 sur la bouteille et 0,878 sur la noisette : une fissure, c'est un contour en trop.</li>
+<li><b>Gaussien</b>, un passe-bas : il lisse la carte de chaleur (σ = 4, <code>src/inference.py:151</code>), estime le fond dans la normalisation locale du tapis, et adoucit le bord des taches synthétiques (<code>src/synthetic.py:58</code>).</li>
+<li><b>Bords</b> : <code>BORDER_REPLICATE</code> pour l'alignement et <code>BORDER_REFLECT</code> pour faire tourner le morceau du cutpaste.</li></ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">3.4 · FILTRES D'ORDRE ET MOYENNES</div>
+<div class="two"><div>
+<h3>Trier au lieu de pondérer</h3>
+<p>Un filtre d'ordre <b>trie</b> les 9 valeurs du voisinage et en prend une : la 5ᵉ (médian), la 1ʳᵉ (min, qui correspond à l'érosion) ou la 9ᵉ (max, la dilatation). Le filtre de rang k généralise. Ces filtres ne sont <b>pas linéaires</b>.</p>
+<p>Modifiez le voisinage (exemple du cours : un pixel aberrant à 255 parmi des valeurs proches de 11).</p>
+<div class="mx" id="or_in" style="grid-template-columns:repeat(3,60px)"></div>
+<div class="ctl"><label>Q (contre-harmonique) <input type="range" id="or_q" min="-3" max="3" step="0.5" value="1.5"></label><label>d (α-tronquée) <input type="range" id="or_d" min="0" max="8" step="2" value="2"></label></div>
+<p class="mut" style="font-size:14px">valeurs triées : <span id="or_sort" class="out"></span></p>
+</div><div>
+<div class="tw" style="margin-top:0"><table id="or_t"><thead><tr><th>Filtre</th><th>Formule</th><th>Résultat</th></tr></thead><tbody></tbody></table></div>
+<p class="mut" style="font-size:14px">La contre-harmonique avec Q &gt; 0 élimine le poivre (les 0) et avec Q &lt; 0 le sel (les 255) ; Q = 0 donne la moyenne et Q = −1 la moyenne harmonique. Le point milieu convient au bruit uniforme, la moyenne α-tronquée au mélange gaussien et impulsionnel.</p>
+</div></div>
+<div class="proj"><p>Le médian du projet est appliqué à tout le 256 × 256 (<code>cv2.medianBlur</code>, ksize = 3, dans <code>denoise()</code> de <code>src/preprocessing.py</code>). Le notebook 02-A montre qu'un médian 5 × 5 est déjà trop fort : 31,30 dB contre 34,85 dB, et une SSIM de 0,74 contre 0,91, car il efface les détails fins que l'on cherche justement à voir.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">3.5 · FILTRES AVANCÉS ET CHOIX</div>
+<div class="cols">
+<div class="card"><h3>Gaussien 5 × 5</h3><p>Noyau [1 4 6 4 1]ᵀ · [1 4 6 4 1] / 256 : séparable, il pondère le centre davantage que la moyenne.</p></div>
+<div class="card"><h3>Bilatéral</h3><p>Il pondère par la distance <b>et</b> par l'écart d'intensité, ce qui lisse sans traverser les contours. Exemple : <code>cv2.bilateralFilter(img, 5, 25, 3)</code>.</p></div>
+<div class="card"><h3>NLM</h3><p>Non-local means : il moyenne des pixels dont le <b>voisinage</b> ressemble, même s'ils sont loin. Très bon sur le bruit gaussien.</p></div>
+<div class="card"><h3>Déconvolution</h3><p>Contre le flou g = h * f : <b>Wiener</b> (inverse régularisé par le bruit) ou <b>Richardson-Lucy</b> (itératif). Il faut connaître ou estimer h.</p></div>
+</div>
+<svg class="sch" viewBox="0 0 760 200" style="margin-top:16px" role="img" aria-label="Arbre de choix du filtre selon le diagnostic">
+<rect x="290" y="10" width="180" height="40" rx="6" fill="var(--ink)"/><text x="380" y="35" text-anchor="middle" style="fill:var(--bg);font-weight:800">Diagnostic ?</text>
+<g class="ink"><path d="M380 50V75M110 75H650M110 75V100M380 75V100M650 75V100"/></g>
+<rect x="10" y="100" width="200" height="40" rx="6" fill="var(--c3)"/><text x="110" y="125" text-anchor="middle" style="fill:#fff;font-weight:700">impulsionnel (0/255)</text>
+<rect x="280" y="100" width="200" height="40" rx="6" fill="var(--c3)"/><text x="380" y="125" text-anchor="middle" style="fill:#fff;font-weight:700">gaussien</text>
+<rect x="550" y="100" width="200" height="40" rx="6" fill="var(--c3)"/><text x="650" y="125" text-anchor="middle" style="fill:#fff;font-weight:700">flou</text>
+<text x="110" y="170" text-anchor="middle" style="font-weight:800">médian</text><text x="380" y="170" text-anchor="middle" style="font-weight:800">gaussien, bilatéral, NLM</text><text x="650" y="170" text-anchor="middle" style="font-weight:800">Wiener, Richardson-Lucy</text>
+<g class="red flow"><path d="M110 140V155M380 140V155M650 140V155"/></g>
+</svg>
+</div>
+
+<div class="concept reveal"><div class="lab">3.6 · MESURER LA QUALITÉ</div>
+<div class="two"><div>
+<h3>MSE, PSNR et SSIM</h3>
+<div class="f">MSE = (1/N) Σ (f − ĝ)²</div>
+<div class="f">PSNR = 10 · log₁₀(255² / MSE) dB</div>
+<p>Plus le PSNR est grand, meilleure est la restauration ; si l'on divise la MSE par 10, on gagne 10 dB. La <b>SSIM</b> (entre 0 et 1) compare la luminance, le contraste et la structure locale, et colle mieux à la perception que le PSNR.</p>
+<div class="ctl"><label>MSE <input type="range" id="ps_m" min="1" max="400" value="50"></label></div>
+<p>MSE = <span class="out" id="ps_mv"></span> → PSNR = <span class="big" id="ps_o"></span></p>
+</div><div>
+<div class="card"><h3>Segmentation : régions ou contours</h3><p><b>Régions</b> : on regroupe les pixels semblables (seuillage, Otsu). <b>Contours</b> : on cherche les discontinuités (Sobel, Canny). Ensuite, on mesure la forme : aire, périmètre, centroïde et boîte englobante (démo 2.7).</p></div>
+<div class="proj"><p>Le PSNR et la SSIM (<code>skimage.metrics</code>) n'ont servi qu'à <b>choisir le filtre</b> au notebook 02. Pour la détection, le projet utilise d'autres mesures : l'AUROC image et pixel, l'AP et le F1. La segmentation des défauts suit l'approche <b>régions</b> (seuil z > 3 puis contours).</p></div>
+</div></div></div>
+</div></section>
+
+<!-- ===================== LIENS ===================== -->
+<section class="band" id="liens"><div class="in">
+<h2>Carte complète : cours → projet</h2>
+<p class="lead">Chaque ligne est une notion du cours, l'endroit précis où le projet l'utilise et ce qu'elle a changé. C'est la carte à avoir en tête pour la soutenance.</p>
+<div class="ctl" id="lk_f"></div>
+<div class="tw"><table id="lk"><thead><tr><th>Ch.</th><th>Notion du cours</th><th>Dans le projet</th><th>Effet mesuré ou raison</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="formules"><div class="in">
+<h2>Formules à retenir</h2>
+<div class="cols">
+<div class="card" style="--cc:var(--c2)"><h3>Formation</h3><div class="f" style="font-size:13.5px">u = fx·X/Z + cx</div><div class="f" style="font-size:13.5px">L = 2^m</div><div class="f" style="font-size:13.5px">fe ≥ 2·fmax</div><div class="f" style="font-size:13.5px">cm = px / ppp × 2,54</div><div class="f" style="font-size:13.5px">octets = H·W·C·b/8</div></div>
+<div class="card" style="--cc:var(--c2)"><h3>Points et histogramme</h3><div class="f" style="font-size:13.5px">négatif : 255 − f</div><div class="f" style="font-size:13.5px">gamma : 255·(f/255)^γ</div><div class="f" style="font-size:13.5px">T(k) = round((L−1)·CDF(k))</div><div class="f" style="font-size:13.5px">C = (max−min)/(max+min)</div><div class="f" style="font-size:13.5px">max(f1 − f2, 0)</div></div>
+<div class="card" style="--cc:var(--c3)"><h3>Filtrage</h3><div class="f" style="font-size:13.5px">g = h * f + n</div><div class="f" style="font-size:13.5px">Σ h(i,j)·f(x−i, y−j)</div><div class="f" style="font-size:13.5px">médian = 5ᵉ des 9 triées</div><div class="f" style="font-size:13.5px">Σf^(Q+1) / Σf^Q</div><div class="f" style="font-size:13.5px">PSNR = 10·log₁₀(255²/MSE)</div></div>
+<div class="card" style="--cc:var(--c1)"><h3>Géométrie et décision</h3><div class="f" style="font-size:13.5px">(x', y', 1)ᵀ = M · (x, y, 1)ᵀ</div><div class="f" style="font-size:13.5px">centroïde = (m10/m00, m01/m00)</div><div class="f" style="font-size:13.5px">d_H = popcount(a XOR b)</div><div class="f" style="font-size:13.5px">z = (s − μ) / σ &gt; 3</div></div>
+</div></div></section>
+
+<section class="band" id="quiz"><div class="in">
+<h2>Vrai ou faux ?</h2>
+<p class="lead">Répondez, puis lisez l'explication. Ce sont les pièges classiques des trois chapitres.</p>
+<div class="quiz" id="qz"></div>
+<p id="qz_s" class="big" style="margin-top:16px"></p>
+</div></section>
+
+<footer class="band"><div class="in"><p class="mut">Résumé des chapitres 1 à 3 (Prof. Houda Orchi), relié au projet Sujet 16 « Visual Anomaly Detection » sur MVTec AD. Les démonstrations utilisent une bouteille et une noisette MVTec AD réduites à 200 × 200 ; les chiffres du projet viennent de <code>results/02_pretraitement</code> et <code>results/06_evaluation</code>.</p></div></footer>
+
+<script>
+{
+const IMG={hazel:"data:image/png;base64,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",bottle:"data:image/png;base64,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"};
+const $=id=>document.getElementById(id);
+const fr=(v,d=2)=>Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const W=200,N=W*W;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* apparition */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+function seg(host,items,cur,cb){const h=$(host);h.innerHTML='';items.forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',k===cur);if(k===cur)b.classList.add('on');b.onclick=()=>{[...h.children].forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});b.classList.add('on');b.setAttribute('aria-pressed','true');cb(k)};h.appendChild(b)})}
+function gray(src){return new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(im,0,0,W,W);const d=x.getImageData(0,0,W,W).data;const g=new Float32Array(N);for(let i=0;i<N;i++)g[i]=d[i*4];r(g)};im.src=src})}
+function show(cv,g,w=W,h=W){cv.width=w;cv.height=h;const x=cv.getContext('2d');const id=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=clamp(Math.round(g[i]),0,255);id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;id.data[i*4+3]=255}x.putImageData(id,0,0);return x}
+function hist(g){const h=new Float64Array(256);for(let i=0;i<g.length;i++)h[clamp(Math.round(g[i]),0,255)]++;return h}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function psnr(a,b){let s=0;for(let i=0;i<N;i++){const d=clamp(Math.round(a[i]),0,255)-clamp(Math.round(b[i]),0,255);s+=d*d}const m=s/N;return m===0?Infinity:10*Math.log10(65025/m)}
+
+/* filtres (bords répliqués) */
+function conv(g,k,r){const o=new Float32Array(N),n=2*r+1;for(let y=0;y<W;y++)for(let x=0;x<W;x++){let s=0;for(let j=-r;j<=r;j++){const yy=clamp(y+j,0,W-1)*W;for(let i=-r;i<=r;i++)s+=g[yy+clamp(x+i,0,W-1)]*k[(j+r)*n+i+r]}o[y*W+x]=s}return o}
+function median(g,r){const o=new Float32Array(N),n=(2*r+1)**2,buf=new Float32Array(n);for(let y=0;y<W;y++)for(let x=0;x<W;x++){let c=0;for(let j=-r;j<=r;j++){const yy=clamp(y+j,0,W-1)*W;for(let i=-r;i<=r;i++)buf[c++]=g[yy+clamp(x+i,0,W-1)]}buf.sort();o[y*W+x]=buf[n>>1]}return o}
+function bilateral(g,r=2,ss=3,sc=25){const o=new Float32Array(N);const ws=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)ws.push(Math.exp(-(i*i+j*j)/(2*ss*ss)));const lut=new Float32Array(256);for(let d=0;d<256;d++)lut[d]=Math.exp(-d*d/(2*sc*sc));for(let y=0;y<W;y++)for(let x=0;x<W;x++){const c=g[y*W+x];let s=0,t=0,q=0;for(let j=-r;j<=r;j++){const yy=clamp(y+j,0,W-1)*W;for(let i=-r;i<=r;i++){const v=g[yy+clamp(x+i,0,W-1)];const w=ws[q++]*lut[clamp(Math.round(Math.abs(v-c)),0,255)];s+=w*v;t+=w}}o[y*W+x]=s/t}return o}
+const K_MEAN=new Array(9).fill(1/9),K_GAUSS=[1,2,1,2,4,2,1,2,1].map(v=>v/16);
+
+/* Hamming */
+(()=>{const a=[1,0,1,1,0,1,0,1],b=[1,0,0,0,0,1,1,1];const host=$('ham');
+function row(lab,arr){const r=document.createElement('div');r.className='bits';r.innerHTML=`<span>${lab}</span>`;arr.forEach((v,i)=>{const bt=document.createElement('button');bt.type='button';bt.textContent=v;bt.setAttribute('aria-label',`${lab} bit ${i+1}`);bt.onclick=()=>{arr[i]^=1;draw()};r.appendChild(bt)});return r}
+function draw(){host.innerHTML='';host.appendChild(row('a',a));host.appendChild(row('b',b));const r=document.createElement('div');r.className='bits';r.innerHTML='<span>a XOR b</span>'+a.map((v,i)=>`<span class="x ${v!==b[i]?'d':''}">${v^b[i]}</span>`).join('');host.appendChild(r);$('hamd').textContent=a.reduce((s,v,i)=>s+(v^b[i]),0)}
+draw()})();
+
+/* Sténopé */
+(()=>{function up(){const Z=+$('pz').value,X=+$('px').value;const u=800*X/Z+320;$('pzv').textContent=fr(Z,1);$('pxv').textContent=fr(X,2);$('pu').textContent=fr(u,0)+' px';
+const xo=70+Z*88,yo=200-X*300;$('pobj').setAttribute('x1',xo);$('pobj').setAttribute('x2',xo);$('pobj').setAttribute('y2',yo);$('pzlab').setAttribute('x',xo);
+const t=(150-70)/(xo-70);$('pray').setAttribute('x2',xo);$('pray').setAttribute('y2',yo);$('pimg').setAttribute('cy',200-(200-yo)*t)}
+['pz','px'].forEach(i=>$(i).oninput=up);up()})();
+
+/* Bayer */
+(()=>{const h=$('bayer');const cells=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++){const c=(y%2===0)?(x%2===0?'R':'G'):(x%2===0?'G':'B');const s=document.createElement('span');s.className=c;s.textContent=c;s.tabIndex=0;s.dataset.x=x;s.dataset.y=y;cells.push(s);h.appendChild(s)}
+const txt={R:'sur un pixel R : G = moyenne des 4 voisins en croix, B = moyenne des 4 voisins en diagonale.',B:'sur un pixel B : G = moyenne des 4 voisins en croix, R = moyenne des 4 voisins en diagonale.',G:'sur un pixel G : R et B = moyenne des 2 voisins de cette couleur (horizontaux ou verticaux).'};
+function pick(s){const x=+s.dataset.x,y=+s.dataset.y,c=s.className.replace(/ .*/,'');cells.forEach(e=>{e.classList.remove('hl','nb');const dx=Math.abs(+e.dataset.x-x),dy=Math.abs(+e.dataset.y-y);if(e===s)e.classList.add('hl');else if(dx>1||dy>1)e.classList.add('nb')});$('bayv').textContent=txt[c]}
+cells.forEach(s=>{s.onclick=()=>pick(s);s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(s)}}});pick(cells[18])})();
+
+/* Calculateurs */
+(()=>{function ny(){const f=+$('ny_f').value||1;$('ny_fe').textContent=fr(2*f,0);$('ny_p').textContent=fr(1000/(2*f),1)+' µm'}$('ny_f').oninput=ny;ny();
+function pp(){const w=+$('pp_w').value,h=+$('pp_h').value,r=+$('pp_r').value||1;$('pp_o').textContent=`${fr(w/r*2.54,2)} × ${fr(h/r*2.54,2)} cm`}['pp_w','pp_h','pp_r'].forEach(i=>$(i).oninput=pp);pp();
+function me(){const o=(+$('me_h').value)*(+$('me_w').value)*(+$('me_c').value)*(+$('me_b').value)/8,k=+$('me_k').value||1;$('me_o').innerHTML=`${fr(o,0)} octets = ${fr(o/1024,1)} Kio = ${fr(o/1048576,2)} Mio<br>compressé ÷${fr(k,0)} : ${fr(o/k,0)} octets, gain ${fr(100*(1-1/k),1)} %`}['me_h','me_w','me_c','me_b','me_k'].forEach(i=>$(i).oninput=me);me();
+function jp(){const c=+$('jp_c').value,q=+$('jp_q').value||1;const r=Math.round(c/q)*q;$('jp_a').textContent=`${fr(c,0)}/${fr(q,0)} = ${fr(c/q,2)}`;$('jp_o').textContent=fr(r,0);$('jp_e').textContent=fr(Math.abs(c-r),0)}['jp_c','jp_q'].forEach(i=>$(i).oninput=jp);jp();
+function ps(){const m=+$('ps_m').value;$('ps_mv').textContent=m;$('ps_o').textContent=fr(10*Math.log10(65025/m),2)+' dB'}$('ps_m').oninput=ps;ps();
+function hs(){const v=$('hsv_c').value;const R=parseInt(v.slice(1,3),16),G=parseInt(v.slice(3,5),16),B=parseInt(v.slice(5,7),16);const r=R/255,g=G/255,b=B/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0,how='gris : H indéfini (pris à 0)';
+if(d>0){if(mx===r){H=60*(((g-b)/d)%6);how='max = R : H = 60° × ((G − B)/Δ mod 6)'}else if(mx===g){H=60*((b-r)/d+2);how='max = G : H = 60° × ((B − R)/Δ + 2)'}else{H=60*((r-g)/d+4);how='max = B : H = 60° × ((R − G)/Δ + 4)'}}if(H<0)H+=360;
+$('hsv_rgb').textContent=`(${R}, ${G}, ${B})`;$('hsv_o').textContent=`(${fr(H,0)}°, ${fr(mx?d/mx:0,2)}, ${fr(mx,2)})`;$('hsv_g').textContent=how+' ; Δ = max − min.'}$('hsv_c').oninput=hs;hs();
+function ip(){const a=+$('ip_a').value,b=+$('ip_b').value,c=+$('ip_c').value,d=+$('ip_d').value,x=+$('ip_x').value,y=+$('ip_y').value;const w=[(1-x)*(1-y),x*(1-y),(1-x)*y,x*y];$('ip_w').textContent=`a ${fr(w[0])} · b ${fr(w[1])} · c ${fr(w[2])} · d ${fr(w[3])}`;$('ip_o').textContent=fr(w[0]*a+w[1]*b+w[2]*c+w[3]*d,2);$('ip_n').textContent=[a,b,c,d][(y>=.5?2:0)+(x>=.5?1:0)];
+const px=50+200*x,py=50+200*y;$('ip_p').setAttribute('cx',px);$('ip_p').setAttribute('cy',py);
+const R=(id,x0,y0,x1,y1)=>{const e=$(id);e.setAttribute('x',Math.min(x0,x1));e.setAttribute('y',Math.min(y0,y1));e.setAttribute('width',Math.abs(x1-x0));e.setAttribute('height',Math.abs(y1-y0))};
+R('ip_ra',px,py,250,250);R('ip_rb',50,py,px,250);R('ip_rc',px,50,250,py);R('ip_rd',50,50,px,py)}['ip_a','ip_b','ip_c','ip_d','ip_x','ip_y'].forEach(i=>$(i).oninput=ip);ip();
+function bc(){const p=[0,1,2,3].map(i=>+$('bc'+i).value);const v=(-p[0]+9*p[1]+9*p[2]-p[3])/16;const mx=Math.max(p[1],p[2]),mn=Math.min(p[1],p[2]);$('bc_o').textContent=fr(v,1)+(v>mx||v<mn?' : en dehors de [p1, p2], c\'est un dépassement':'');}[0,1,2,3].forEach(i=>$('bc'+i).oninput=bc);bc()})();
+
+/* Géométrie */
+(()=>{const P=[[-40,-60],[40,-60],[40,-40],[-20,-40],[-20,-10],[25,-10],[25,10],[-20,10],[-20,60],[-40,60]];
+const mul=(A,B)=>A.map((r,i)=>B[0].map((_,j)=>r.reduce((s,_,k)=>s+A[i][k]*B[k][j],0)));
+function up(){const tx=+$('g_tx').value,ty=+$('g_ty').value,t=+$('g_r').value*Math.PI/180,s=+$('g_s').value,sh=+$('g_sh').value,f=$('g_f').checked?-1:1;
+const T=[[1,0,tx],[0,1,ty],[0,0,1]],R=[[Math.cos(t),-Math.sin(t),0],[Math.sin(t),Math.cos(t),0],[0,0,1]],Sh=[[1,sh,0],[0,1,0],[0,0,1]],S=[[s*f,0,0],[0,s,0],[0,0,1]];
+const M=mul(T,mul(R,mul(Sh,S)));$('g_o').setAttribute('points',P.map(p=>p.join(',')).join(' '));
+$('g_t').setAttribute('points',P.map(([x,y])=>`${M[0][0]*x+M[0][1]*y+M[0][2]},${M[1][0]*x+M[1][1]*y+M[1][2]}`).join(' '));
+const n=v=>(Math.abs(v)<5e-4?0:v).toFixed(2).padStart(7);$('g_m').textContent='M = T · R · Sh · S\n'+M.map(r=>'| '+r.map(n).join(' ')+' |').join('\n')}
+['g_tx','g_ty','g_r','g_s','g_sh','g_f'].forEach(i=>$(i).oninput=up);up()})();
+
+/* Convolution animée */
+(()=>{const F=[[10,10,10,10,10],[10,10,10,10,10],[10,10,200,10,10],[10,10,10,80,80],[10,10,80,80,80]];
+const KS={moyenne:{k:[1,1,1,1,1,1,1,1,1],d:9,l:'moyenne 1/9'},gauss:{k:[1,2,1,2,4,2,1,2,1],d:16,l:'gaussien 1/16'},sobel:{k:[-1,0,1,-2,0,2,-1,0,1],d:1,l:'Sobel x'},lap:{k:[0,-1,0,-1,4,-1,0,-1,0],d:1,l:'laplacien'},median:{l:'médian'},min:{l:'min (érosion)'},max:{l:'max (dilatation)'}};
+let kn='moyenne',bd='rep',cur=0,timer=null;
+function pv(y,x){if(y>=0&&y<5&&x>=0&&x<5)return F[y][x];if(bd==='zero')return 0;if(bd==='rep')return F[clamp(y,0,4)][clamp(x,0,4)];const r=v=>v<0?-v:v>4?8-v:v;return F[r(y)][r(x)]}
+function val(y,x){const v=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)v.push(pv(y+j,x+i));const K=KS[kn];if(K.k){const s=v.reduce((a,b,i)=>a+b*K.k[i],0);return{r:s/K.d,v}}const so=[...v].sort((a,b)=>a-b);return{r:kn==='median'?so[4]:kn==='min'?so[0]:so[8],v,so}}
+function draw(){const K=KS[kn];const inn=$('cv_in');inn.innerHTML='';const cy=Math.floor(cur/5),cx=cur%5;
+for(let y=-1;y<6;y++)for(let x=-1;x<6;x++){const s=document.createElement('span');s.textContent=pv(y,x);if(y<0||y>4||x<0||x>4)s.classList.add('pad');if(Math.abs(y-cy)<=1&&Math.abs(x-cx)<=1)s.classList.add('w');if(y===cy&&x===cx)s.classList.add('c');inn.appendChild(s)}
+const kk=$('cv_kk');kk.innerHTML='';for(let i=0;i<9;i++){const s=document.createElement('span');s.textContent=K.k?(K.d>1?K.k[i]:K.k[i]):(i===4?'tri':'·');kk.appendChild(s)}
+const out=$('cv_out');out.innerHTML='';for(let i=0;i<25;i++){const s=document.createElement('span');s.tabIndex=0;s.setAttribute('role','button');if(i<=cur){const r=val(Math.floor(i/5),i%5).r;s.textContent=Number.isInteger(r)?r:fr(r,1);s.classList.add(i===cur?'now':'done')}else s.classList.add('e'),s.textContent='?';s.onclick=()=>{stop();cur=i;draw()};s.onkeydown=e=>{if(e.key==='Enter'){stop();cur=i;draw()}};out.appendChild(s)}
+const {r,v,so}=val(cy,cx);let t;if(K.k)t=`g(${cx},${cy}) = ${K.d>1?'(':''}${v.map((a,i)=>`${K.k[i]}×${a}`).join(' + ')}${K.d>1?`) / ${K.d}`:''} = <b>${fr(r,2)}</b>`;else t=`tri des 9 valeurs : ${so.map((a,i)=>(kn==='median'&&i===4)||(kn==='min'&&i===0)||(kn==='max'&&i===8)?`<b style="color:var(--red)">${a}</b>`:a).join(' ≤ ')} → <b>${r}</b>`;$('cv_calc').innerHTML=t}
+function stop(){if(timer){clearInterval(timer);timer=null;$('cv_play').textContent='▶ lecture'}}
+$('cv_play').onclick=()=>{if(timer){stop();return}$('cv_play').textContent='❚❚ pause';if(cur>=24)cur=-1;timer=setInterval(()=>{cur++;if(cur>=24){cur=24;stop()}draw()},700)};
+seg('cv_k',Object.entries(KS).map(([k,o])=>[k,o.l]),kn,k=>{kn=k;draw()});seg('cv_b',[['zero','zéros'],['rep','réplication'],['ref','réflexion']],bd,k=>{bd=k;draw()});
+cur=12;draw()})();
+
+/* Filtres d'ordre */
+(()=>{const v=[10,11,12,9,255,13,11,10,11];const h=$('or_in');v.forEach((x,i)=>{const s=document.createElement('input');s.type='number';s.min=0;s.max=255;s.value=x;s.style.width='60px';s.setAttribute('aria-label','pixel '+(i+1));s.oninput=()=>{v[i]=clamp(+s.value||0,0,255);up()};h.appendChild(s)});
+function up(){const so=[...v].sort((a,b)=>a-b),n=9,Q=+$('or_q').value,d=+$('or_d').value;$('or_sort').textContent=so.join(' ≤ ');
+const mean=v.reduce((a,b)=>a+b)/n;const geo=v.some(x=>x===0)?0:Math.exp(v.reduce((a,b)=>a+Math.log(b),0)/n);const harm=v.some(x=>x===0)?0:n/v.reduce((a,b)=>a+1/b,0);
+const pw=(x,q)=>x===0?(q>0?0:q===0?1:Infinity):Math.pow(x,q);let num=0,den=0;v.forEach(x=>{num+=pw(x,Q+1);den+=pw(x,Q)});const ch=den===0||!isFinite(den)?NaN:num/den;
+const tr=so.slice(d/2,n-d/2);const at=tr.reduce((a,b)=>a+b,0)/tr.length;
+const rows=[['moyenne','Σf / 9',mean],['médian','5ᵉ valeur triée',so[4]],['min','1ʳᵉ valeur triée',so[0]],['max','9ᵉ valeur triée',so[8]],['point milieu','(min + max) / 2',(so[0]+so[8])/2],['α-tronquée (d = '+d+')','moyenne sans les d/2 extrêmes de chaque côté',at],['géométrique','(Π f)^(1/9)',geo],['harmonique','9 / Σ(1/f)',harm],['contre-harmonique (Q = '+fr(Q,1)+')','Σf^(Q+1) / Σf^Q',ch]];
+$('or_t').tBodies[0].innerHTML=rows.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td class="mut">${b}</td><td class="out">${isNaN(c)?'—':fr(c,2)}</td></tr>`).join('')}
+['or_q','or_d'].forEach(i=>$(i).oninput=up);up()})();
+
+/* Barres du notebook 02-A */
+(()=>{const sp=[['aucun',17.698],['moyenneur 3×3',24.666],['gaussien 3×3',24.5],['médian 3×3',34.849,1],['médian 5×5',31.295],['bilatéral',17.723]],ga=[['aucun',24.915],['moyenneur 3×3',29.392],['gaussien 3×3',29.794,1],['médian 3×3',28.796],['médian 5×5',28.618],['bilatéral',29.477]];
+const mk=(id,a)=>$(id).innerHTML=a.map(([l,v,r])=>`<div class="bar"><span>${l}</span><span class="t"><span class="fl ${r?'r':''}" style="--w:${(v/36*100).toFixed(1)}%;display:block"></span></span><span class="v">${fr(v,2)}</span></div>`).join('');mk('bars_sp',sp);mk('bars_g',ga)})();
+
+/* Carte des liens */
+(()=>{const L=[
+[1,'Image = matrice en niveaux de gris','to_gray_resized : uint8 256×256 (preprocessing.py)','tout le pipeline travaille sur cette matrice'],
+[1,'Chaîne de traitement','Inspector.predict : prétraitement → zones → modèle → seuil → contours','une étape par module de src/'],
+[1,'Descripteurs ORB / SIFT, sac de mots','features.py : K-Means sur 64 mots visuels','seuls : AUROC test de 0,910 / 0,656 / 0,449, non retenus'],
+[1,'Distance de Hamming, appariement ORB + RANSAC','alignement testé au notebook 02-C','réussit 21 % du temps (bouteille) et 0 % (noisette), remplacé par rotsearch'],
+[1,'SVM à noyau RBF','One-Class SVM, ν = 0,05 (models.py)','AUROC test de 0,990 / 0,846 / 0,779'],
+[1,'ACP (Eigenfaces)','PCA qui garde 95 % de la variance avant le SVM','moins de dimensions et de bruit dans les caractéristiques'],
+[1,'Patchs d\'image','zones de 32 px avec un pas de 16 (225) ; 16 px avec un pas de 8 pour la noisette (961)','noisette avec des zones de 32 px : AUROC de 0,846 qui tombe à 0,710'],
+[2,'Anti-repliement avant réduction','cv2.INTER_AREA (preprocessing.py:28)','réduction de 1024 à 256 px sans moiré'],
+[2,'Quantification 8 bits, format PNG sans perte','données MVTec AD','aucun artefact JPEG confondu avec un défaut'],
+[2,'Luminance et contraste','moyenne, écart-type, (max − min)/(max + min) par zone','statistiques seules : 0,987 (bouteille), 0,869 (noisette)'],
+[2,'Histogramme','histogramme de 16 classes par zone','seul : 0,933 / 0,446 / 0,792, donc écarté'],
+[2,'Étirement, égalisation, CLAHE','normalisation comparée au notebook 02-B','écart d\'histogramme sur la noisette : 2,245 sans normalisation, 0,955 avec min-max'],
+[2,'Soustraction d\'images','résidu |I − I_réf| par rapport à la médiane des images saines','fait ressortir le défaut ; résidu seul sur la bouteille : 0,986'],
+[2,'Seuillage d\'Otsu','masque de l\'objet (preprocessing.py:95)','centroïde de départ pour l\'alignement'],
+[2,'Seuillage fixe','carte z > 3','régions de défaut'],
+[2,'Transformations géométriques, coordonnées homogènes','warpAffine, _h(), inverse de la matrice d\'alignement','carte remise sur l\'image d\'origine ; sans alignement, la bouteille passe de 0,990 à 0,983'],
+[2,'Interpolation','INTER_LINEAR pour les images, INTER_NEAREST pour les masques','les masques restent binaires'],
+[3,'Bruit impulsionnel → filtre médian','denoise: median, ksize 3 (bouteille, noisette)','poivre et sel : 17,70 → 34,85 dB, SSIM 0,444 → 0,913'],
+[3,'Passe-bas gaussien','lissage de la carte (σ = 4), fond du tapis (normalisation locale), taches synthétiques','tapis sans normalisation : 0,779 qui tombe à 0,351'],
+[3,'Passe-haut Sobel','énergie de gradient par zone (features.py:79)','Sobel seul : 0,971 (bouteille), 0,878 (noisette)'],
+[3,'Bords (réplication, réflexion)','BORDER_REPLICATE (alignement), BORDER_REFLECT (cutpaste)','pas de cadre noir pris pour un défaut'],
+[3,'Bilatéral','testé au notebook 02-A','inutile sur le poivre et sel (17,72 dB), donc non retenu'],
+[3,'PSNR et SSIM','choix du filtre (skimage.metrics)','le médian 3×3 l\'emporte sur le bruit impulsionnel'],
+[3,'Contours et mesures de forme','findContours, contourArea, boundingRect, moments (inference.py:92-100)','boîtes et centroïdes des défauts dans l\'interface']];
+let f=0;const col={1:'var(--c1)',2:'var(--c2)',3:'var(--c3)'};
+function draw(){$('lk').tBodies[0].innerHTML=L.filter(r=>!f||r[0]===f).map(([c,a,b,d])=>`<tr><td><span class="t" style="background:${col[c]}">Ch. ${c}</span></td><td><b>${a}</b></td><td><code>${b}</code></td><td>${d}</td></tr>`).join('')}
+seg('lk_f',[[0,'Tout'],[1,'Chapitre 1'],[2,'Chapitre 2'],[3,'Chapitre 3']],0,k=>{f=k;draw()});draw()})();
+
+/* Quiz */
+(()=>{const Q=[['Otsu corrige un éclairage non uniforme.',0,'Faux : Otsu choisit un seul seuil global. Contre un éclairage non uniforme, il faut un seuil adaptatif, ou une normalisation locale comme pour le tapis du projet.'],
+['Le médian élimine mieux le poivre et sel que la moyenne.',1,'Vrai : la valeur aberrante est triée en bout de liste et n\'est jamais choisie, alors que la moyenne l\'étale (342/9 = 38 contre 11). Projet : 34,85 dB contre 24,67 dB.'],
+['Les coefficients d\'un noyau passe-haut ont une somme nulle.',1,'Vrai : sur une zone uniforme, la sortie vaut 0 (Sobel, laplacien). Seuls les contours répondent.'],
+['Un flou est un bruit additif.',0,'Faux : le flou est une convolution g = h * f. On le corrige par déconvolution (Wiener, Richardson-Lucy), pas en débruitant.'],
+['Pour redimensionner un masque binaire, on utilise INTER_NEAREST.',1,'Vrai : une interpolation bilinéaire créerait des valeurs entre 0 et 1. Le projet le fait pour les masques de vérité terrain.'],
+['Un gamma γ &lt; 1 assombrit l\'image.',0,'Faux : il l\'éclaircit. Par exemple, f = 128 avec γ = 0,5 donne 181, et avec γ = 2 donne 64.'],
+['Échantillonner à fe = fmax suffit pour éviter le repliement.',0,'Faux : il faut fe ≥ 2·fmax (Nyquist). 40 cycles/mm demandent 80 échantillons/mm, soit un pas de 12,5 µm.'],
+['Le bruit de Poisson a une espérance égale à sa variance.',1,'Vrai : E = Var = λ, il dépend donc du signal.'],
+['L\'interpolation bicubique reste toujours entre les valeurs voisines.',0,'Faux : avec (−1, 9, 9, −1)/16, [0, 100, 100, 0] donne 112,5. C\'est un dépassement, qui crée des halos.'],
+['Le projet utilise l\'histogramme global pour décider.',0,'Faux : l\'histogramme global donne une AUROC d\'environ 0,5 (0,522 sur la bouteille). Le projet utilise des statistiques locales par zone, le Sobel et le résidu.']];
+const h=$('qz');let sc=0,done=0;Q.forEach(([t,a,e])=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<span>${t}</span><div class="btns"><button type="button">Vrai</button><button type="button">Faux</button></div><div class="a">${e}</div>`;
+const [bv,bf]=d.querySelectorAll('button');const ans=x=>{if(d.classList.contains('shown'))return;d.classList.add('shown',x===a?'ok':'ko');(x?bv:bf).classList.add('on');if(x===a)sc++;done++;$('qz_s').textContent=`${sc} / ${done}`};bv.onclick=()=>ans(1);bf.onclick=()=>ans(0);h.appendChild(d)})})();
+
+/* Démos sur images */
+Promise.all([gray(IMG.hazel),gray(IMG.bottle)]).then(([HZ,BT])=>{
+/* grille de pixels 16x16 */
+(()=>{const cv=$('pix'),x=cv.getContext('2d'),n=16,c=320/n;const sm=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){let s=0;const b=W/n;for(let y=Math.floor(j*b);y<Math.floor((j+1)*b);y++)for(let xx=Math.floor(i*b);xx<Math.floor((i+1)*b);xx++)s+=HZ[y*W+xx];sm.push(Math.round(s/((Math.floor((j+1)*b)-Math.floor(j*b))*(Math.floor((i+1)*b)-Math.floor(i*b)))))}
+function draw(hi){for(let k=0;k<n*n;k++){const v=sm[k];x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect((k%n)*c,Math.floor(k/n)*c,c,c)}if(hi!=null){x.strokeStyle='#e4002b';x.lineWidth=3;x.strokeRect((hi%n)*c+1.5,Math.floor(hi/n)*c+1.5,c-3,c-3);const v=sm[hi];x.font='bold 11px Archivo,Arial';x.fillStyle=v>128?'#000':'#fff';x.fillText(v,(hi%n)*c+3,Math.floor(hi/n)*c+c/2+4)}}
+function mv(e){const r=cv.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)/r.width*n),j=Math.floor((e.clientY-r.top)/r.height*n);if(i<0||j<0||i>=n||j>=n)return;draw(j*n+i);$('pixv').textContent=`I(${i}, ${j}) = ${sm[j*n+i]}`}
+cv.addEventListener('pointermove',mv);cv.addEventListener('pointerdown',mv);draw(7*16+8);$('pixv').textContent=`I(8, 7) = ${sm[7*16+8]}`})();
+
+/* échantillonnage / quantification */
+(()=>{const steps=[1,2,4,8,16];function up(){const s=steps[+$('sq_s').value],m=+$('sq_m').value,L=2**m;const o=new Float32Array(N);for(let by=0;by<W;by+=s)for(let bx=0;bx<W;bx+=s){let t=0,c=0;for(let y=by;y<Math.min(by+s,W);y++)for(let x=bx;x<Math.min(bx+s,W);x++){t+=BT[y*W+x];c++}let v=t/c;v=L===256?v:Math.min(L-1,Math.floor(v/256*L))*255/(L-1);for(let y=by;y<Math.min(by+s,W);y++)for(let x=bx;x<Math.min(bx+s,W);x++)o[y*W+x]=v}
+show($('sq'),o);$('sq_sv').textContent=s;$('sq_lv').textContent=`L = 2^${m} = ${L}`;const px=Math.ceil(W/s)**2;$('sq_mem').textContent=`${fr(px,0)} pixels × ${m} bits / 8 = ${fr(px*m/8,0)} octets`}
+['sq_s','sq_m'].forEach(i=>$(i).oninput=up);up()})();
+
+/* transformations ponctuelles */
+(()=>{let mode='gamma';const hIn=hist(HZ);const cdf=new Float64Array(256);let acc=0;for(let k=0;k<256;k++){acc+=hIn[k]/N;cdf[k]=acc}
+let mn=255,mx=0;for(const v of HZ){if(v<mn)mn=v;if(v>mx)mx=v}
+const T={identite:f=>f,negatif:f=>255-f,gamma:f=>255*Math.pow(f/255,+$('pt_g').value),log:f=>255*Math.log(1+f)/Math.log(256),minmax:f=>(f-mn)/(mx-mn)*255,egal:f=>Math.round(255*cdf[clamp(Math.round(f),0,255)]),seuil:f=>f>128?255:0};
+const info={identite:'Identité : g = f.',negatif:'Négatif : g = 255 − f. Le sombre devient clair, la fissure ressort en blanc.',gamma:'Gamma : g = 255·(f/255)^γ. γ < 1 éclaircit les zones sombres, γ > 1 les assombrit.',log:'Logarithme : g = c·log(1 + f), qui dilate les faibles intensités.',minmax:`Étirement min-max (transformation affine) : g = (f − ${mn})/(${mx} − ${mn})·255, qui utilise toute la plage.`,egal:'Égalisation : T(k) = round(255·CDF(k)), qui rend l\'histogramme à peu près plat. C\'est la courbe cumulée elle-même.',seuil:'Seuillage à 128 : g = 255 si f > 128, sinon 0.'};
+show($('pt_in'),HZ);
+function up(){const t=T[mode];const lut=new Float32Array(256);for(let k=0;k<256;k++)lut[k]=t(k);const o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=lut[clamp(Math.round(HZ[i]),0,255)];show($('pt_out'),o);
+$('pt_gl').style.display=mode==='gamma'?'flex':'none';$('pt_ex').textContent=fr(Math.round(lut[128]),0);$('pt_txt').textContent=info[mode];
+const red=css('--red')||'#e4002b',ink=css('--ink')||'#111',mut=css('--mut')||'#888';
+const c=$('pt_curve').getContext('2d');c.clearRect(0,0,256,150);c.strokeStyle=mut;c.setLineDash([4,4]);c.beginPath();c.moveTo(0,150);c.lineTo(256,0);c.stroke();c.setLineDash([]);c.strokeStyle=red;c.lineWidth=3;c.beginPath();for(let k=0;k<256;k++){const y=150-clamp(lut[k],0,255)/255*150;k?c.lineTo(k,y):c.moveTo(k,y)}c.stroke();
+const hO=hist(o);const mxh=Math.max(...hIn,...hO);const h=$('pt_h').getContext('2d');h.clearRect(0,0,256,150);h.globalAlpha=.45;h.fillStyle=mut;for(let k=0;k<256;k++){const v=Math.sqrt(hIn[k]/mxh)*150;h.fillRect(k,150-v,1,v)}h.globalAlpha=.8;h.fillStyle=red;for(let k=0;k<256;k++){const v=Math.sqrt(hO[k]/mxh)*150;h.fillRect(k,150-v,1,v)}h.globalAlpha=1}
+seg('pt_modes',[['identite','identité'],['negatif','négatif'],['gamma','gamma'],['log','log'],['minmax','min-max'],['egal','égalisation'],['seuil','seuil']],mode,k=>{mode=k;up()});$('pt_g').oninput=up;up()})();
+
+/* seuillage + mesures */
+(()=>{let mode='otsu';const LIT=new Float32Array(N);for(let y=0;y<W;y++)for(let x=0;x<W;x++)LIT[y*W+x]=clamp(HZ[y*W+x]*(0.25+1.25*x/W)+40*(x/W),0,255);
+function otsu(g){const h=hist(g);let sum=0;for(let k=0;k<256;k++)sum+=k*h[k];let sB=0,wB=0,best=0,T=0;for(let k=0;k<256;k++){wB+=h[k];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=k*h[k];const mB=sB/wB,mF=(sum-sB)/wF;const v=wB*wF*(mB-mF)**2;if(v>best){best=v;T=k}}return T}
+function up(){const g=$('th_l').checked?LIT:HZ;show($('th_in'),g);const b=new Uint8Array(N);let txt;
+if(mode==='adapt'){const r=15,C=-6;const I=new Float64Array((W+1)*(W+1));for(let y=0;y<W;y++){let s=0;for(let x=0;x<W;x++){s+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}for(let y=0;y<W;y++)for(let x=0;x<W;x++){const y0=Math.max(0,y-r),y1=Math.min(W,y+r+1),x0=Math.max(0,x-r),x1=Math.min(W,x+r+1);const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));b[y*W+x]=g[y*W+x]>m-C?1:0}txt='un seuil par pixel = moyenne 31 × 31 + 6'}
+else{const T=mode==='otsu'?otsu(g):+$('th_t').value;if(mode==='otsu')$('th_t').value=T;for(let i=0;i<N;i++)b[i]=g[i]>T?1:0;txt=`T = ${T}${mode==='otsu'?' (choisi par Otsu)':''}`}
+$('th_tl').style.opacity=mode==='fixe'?1:.4;$('th_t').disabled=mode!=='fixe';$('th_v').textContent=txt;
+let m00=0,m10=0,m01=0,x0=W,y0=W,x1=-1,y1=-1,per=0;for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(b[y*W+x]){m00++;m10+=x;m01+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x===0||y===0||x===W-1||y===W-1||!b[y*W+x-1]||!b[y*W+x+1]||!b[(y-1)*W+x]||!b[(y+1)*W+x])per++}
+const o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=b[i]*255;const c=show($('th_out'),o);
+if(m00){const cx=m10/m00,cy=m01/m00;c.strokeStyle='#e4002b';c.lineWidth=2;c.strokeRect(x0+.5,y0+.5,x1-x0,y1-y0);c.beginPath();c.moveTo(cx-7,cy);c.lineTo(cx+7,cy);c.moveTo(cx,cy-7);c.lineTo(cx,cy+7);c.lineWidth=3;c.stroke();
+$('th_m').innerHTML=`aire m₀₀ = <b>${fr(m00,0)}</b> px (${fr(100*m00/N,1)} %) · périmètre ≈ <b>${fr(per,0)}</b> px de bord<br>centroïde = (<b>${fr(cx,1)}</b>, <b>${fr(cy,1)}</b>) · boîte = x ${x0}…${x1}, y ${y0}…${y1}`}else $('th_m').textContent='aucun pixel blanc'}
+seg('th_modes',[['fixe','fixe'],['otsu','Otsu'],['adapt','adaptatif']],mode,k=>{mode=k;up()});$('th_t').oninput=up;$('th_l').onchange=up;up()})();
+
+/* bruit et filtres */
+(()=>{let nz='sp',fl='median';show($('nz_c'),HZ);let noisy;
+function addNoise(){const a=+$('nz_a').value,R=rng(7),g=new Float32Array(N);const gauss=()=>Math.sqrt(-2*Math.log(R()+1e-12))*Math.cos(2*Math.PI*R());
+for(let i=0;i<N;i++){const f=HZ[i];let v=f;if(nz==='gauss')v=f+gauss()*a*4;else if(nz==='sp'){const p=a/100,r=R();v=r<p/2?0:r<p?255:f}else if(nz==='poisson'){const s=1.2/a;v=Math.max(0,f+gauss()*Math.sqrt(f/s))}else if(nz==='unif')v=f+(R()-.5)*a*10;g[i]=clamp(v,0,255)}return g}
+const desc={none:'aucun',gauss:a=>`gaussien σ = ${a*4}`,sp:a=>`poivre et sel ${a} %`,poisson:a=>'Poisson (variance proportionnelle au signal)',unif:a=>`uniforme sur ±${a*5}`};
+function filt(g){if(fl==='none')return g;if(fl==='mean')return conv(g,K_MEAN,1);if(fl==='gauss')return conv(g,K_GAUSS,1);if(fl==='median')return median(g,1);if(fl==='median5')return median(g,2);return bilateral(g)}
+function run(){noisy=nz==='none'?HZ:addNoise();show($('nz_n'),noisy);refilter()}
+function refilter(){const f=filt(noisy);show($('nz_f'),f);const p1=psnr(HZ,noisy),p2=psnr(HZ,f);$('nz_p1').textContent=isFinite(p1)?fr(p1,1)+' dB':'∞';$('nz_p2').textContent=isFinite(p2)?fr(p2,1)+' dB':'∞';
+const gain=(isFinite(p1)&&isFinite(p2))?p2-p1:NaN;$('nz_gain').innerHTML=isNaN(gain)?'':`<b style="color:${gain>0?'var(--ok)':'var(--red)'}">${gain>0?'+':''}${fr(gain,1)} dB</b>`;
+const a=+$('nz_a').value;const tips={sp:'Bruit impulsionnel : le médian l\'efface presque entièrement, la moyenne et le gaussien l\'étalent en petites taches, le bilatéral le garde (il prend le pixel aberrant pour un contour).',gauss:'Bruit gaussien : le gaussien et le bilatéral font mieux que le médian, qui crée des aplats.',poisson:'Bruit de Poisson : plus fort dans les zones claires ; un lissage linéaire convient.',unif:'Bruit uniforme : la moyenne ou le point milieu conviennent.',none:'Sans bruit, tout filtre fait perdre un peu de détail : le PSNR de l\'image filtrée n\'est plus infini.'};
+$('nz_txt').textContent=(nz==='none'?'':desc[nz](a)+'. ')+tips[nz]}
+seg('nz_modes',[['none','aucun'],['gauss','gaussien'],['sp','poivre et sel'],['poisson','Poisson'],['unif','uniforme']],nz,k=>{nz=k;run()});
+seg('fl_modes',[['none','aucun'],['mean','moyenne 3×3'],['gauss','gaussien 3×3'],['median','médian 3×3'],['median5','médian 5×5'],['bil','bilatéral']],fl,k=>{fl=k;refilter()});
+$('nz_a').oninput=run;run()})();
+});
+}
+</script>
+</body>
+</html>

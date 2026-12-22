@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les concepts du projet, expliqués simplement</title>
+<meta name="claude:search" content="Glossaire illustré des concepts du projet de détection d'anomalies visuelles (gris, redimensionnement, médian, gaussien, Otsu, moments, warpAffine, ECC, Sobel, ORB, SIFT, contours, ACP, One-Class SVM, Isolation Forest, K-Means, KFold, AUROC, AP, F1, zones, z-scores, graine 42, sélection, ablation, PSNR, SSIM) avec une carte interactive de leurs liens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#2b2b2b);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff3b5c);
+--g-img:light-dark(#0b5cad,#5aa7f0);--g-fil:light-dark(#6b3fa0,#b48be6);--g-geo:light-dark(#b25a00,#f0a04b);--g-des:light-dark(#00797a,#3cc7c4);--g-feat:light-dark(#8a6d00,#e3c14b);--g-ml:light-dark(#e4002b,#ff3b5c);--g-pro:light-dark(#3d4b5c,#9fb0c4);--g-mes:light-dark(#1f7a45,#4cc584)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.6vw,40px);margin-bottom:12px}
+p{margin:0 0 10px;max-width:72ch}
+code{font:14px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(30px,5vw,60px);padding-inline:max(5vw,16px);border-top:6px solid var(--ink)}
+.in{max-width:1300px;margin:0 auto}
+.lead{font-size:18.5px;color:var(--mut);max-width:66ch}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .s{display:flex;gap:4px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto;overflow-x:auto}
+nav a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px}
+nav a i{width:10px;height:10px;border-radius:50%}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:2px solid var(--red);outline-offset:-2px}
+button{font:inherit;font-weight:700;font-size:14.5px;padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+button:hover,button:focus-visible{background:var(--ink);color:var(--bg)}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+input[type=search]{font:inherit;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:42px;width:min(100%,320px)}
+
+/* carte */
+.mapw{overflow-x:auto;border-radius:10px;background:var(--soft)}
+svg.map{display:block;width:100%;min-width:900px;height:auto}
+svg.map .lk{fill:none;stroke:var(--mut);stroke-width:1.6;opacity:.35;transition:opacity .3s,stroke .3s,stroke-width .3s}
+svg.map .lk.on{stroke:var(--red);opacity:1;stroke-width:3;stroke-dasharray:7 6;animation:flow .9s linear infinite}
+svg.map .nd{cursor:pointer}
+svg.map .nd rect{fill:var(--bg);stroke:var(--c);stroke-width:2.5;transition:transform .3s}
+svg.map .nd text{fill:var(--ink);font:700 13.5px Archivo,Arial,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+svg.map .nd .bar{fill:var(--c)}
+svg.map.focus .nd{opacity:.25;transition:opacity .3s}
+svg.map.focus .nd.on,svg.map.focus .nd.nb{opacity:1}
+svg.map .nd.on rect{fill:var(--c)}
+svg.map .nd.on text{fill:#fff}
+svg.map .nd:focus-visible rect{stroke:var(--red);stroke-width:4}
+svg.map .gl{font:800 12px Archivo,Arial,sans-serif;letter-spacing:.06em}
+@keyframes flow{to{stroke-dashoffset:-13}}
+.why{min-height:70px;border-left:4px solid var(--red);padding:6px 0 6px 16px;margin:14px 0 0}
+.why b{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* cartes */
+.grp{margin-top:34px}
+.grp>h2{display:flex;align-items:center;gap:12px}
+.grp>h2 i{width:18px;height:18px;border-radius:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.cd{border:2px solid var(--line);border-top:6px solid var(--c);border-radius:8px;padding:14px 16px;background:var(--bg);transition:border-color .3s,box-shadow .4s}
+.cd.flash{box-shadow:0 0 0 4px var(--red);border-color:var(--red)}
+.cd h3{font-size:20px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cd h3 small{font:600 12px ui-monospace,Consolas,monospace;color:var(--mut)}
+.cd .simple{font-size:16px;margin:8px 0}
+.cd .ana{font-size:15px;background:var(--soft);border-radius:6px;padding:8px 10px;margin:8px 0}
+.cd .ana::before{content:"💡 ";}
+.cd .proj{font-size:15px;margin:8px 0}
+.cd .proj b.k{color:var(--red);font-size:12px;letter-spacing:.06em;display:block}
+.cd .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cd .links button{font-size:12.5px;padding:3px 10px;min-height:30px;border-width:1.5px}
+.cd .links span.r{display:block;width:100%;font-size:13px;color:var(--mut)}
+.cd .viz{margin:6px 0;display:flex;justify-content:center}
+.cd .viz svg{width:100%;max-width:300px;height:auto}
+.cd .viz svg text{fill:var(--ink);font:700 11px Archivo,Arial,sans-serif}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}
+.reveal.on{opacity:1;transform:none}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+@media print{nav,.ctl{display:none}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="s" id="navs"><a href="#carte">Carte des liens</a></div></nav>
+
+<header class="band" style="border-top:0" id="top"><div class="in">
+<p style="font-weight:700;color:var(--red);margin-bottom:12px">Sujet 16 · Visual Anomaly Detection</p>
+<h1>Les concepts du projet,<br>expliqués simplement</h1>
+<p class="lead" style="margin-top:14px">29 notions, chacune en trois temps : ce que c'est en mots simples, une image pour s'en souvenir, et ce qu'elle fait dans le projet. La carte montre comment elles s'enchaînent : cliquez sur une notion pour voir ses liens et la raison de chaque lien.</p>
+</div></header>
+
+<section class="band" id="carte" style="border-top:0;padding-top:0"><div class="in">
+<h2>Carte des liens</h2>
+<div class="ctl" id="paths"></div>
+<div class="mapw"><svg class="map" id="map" viewBox="0 0 1400 680" role="img" aria-label="Carte des concepts et de leurs liens"></svg></div>
+<div class="why" id="why" aria-live="polite">Cliquez sur une notion, ou lancez un parcours. Les liens apparaissent en rouge, avec leur explication ici.</div>
+<div class="legend" id="legend"></div>
+</div></section>
+
+<section class="band" id="fiches"><div class="in">
+<div class="ctl"><input type="search" id="q" placeholder="Rechercher une notion…" aria-label="Rechercher une notion"></div>
+<div id="groups"></div>
+</div></section>
+
+<footer class="band"><div class="in"><p style="color:var(--mut)">Projet Sujet 16 « Visual Anomaly Detection » sur MVTec AD. Les chiffres viennent de <code>results/</code> ; les emplacements de code sont ceux de <code>src/</code>.</p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const G={img:['Image','--g-img'],fil:['Filtrage','--g-fil'],geo:['Forme et géométrie','--g-geo'],des:['Descripteurs','--g-des'],feat:['Caractéristiques','--g-feat'],ml:['Modèles','--g-ml'],pro:['Protocole','--g-pro'],mes:['Mesures','--g-mes']};
+
+/* ---------- les notions ---------- */
+const C={
+matrice:{n:'Matrice d\'image',g:'img',x:100,y:90,s:'Pour l\'ordinateur, une image est un <b>tableau de nombres</b> : une case par pixel, avec une valeur de 0 (noir) à 255 (blanc). Une image couleur a trois tableaux superposés (rouge, vert, bleu).',a:'Une feuille quadrillée où chaque case contient un nombre qui dit sa luminosité.',p:'Toutes les opérations du projet sont des calculs sur ces tableaux (NumPy). Une image du projet est une matrice <b>256 × 256</b>, soit 65 536 nombres.',v:'mat'},
+gris:{n:'Niveaux de gris',g:'img',x:100,y:210,s:'On remplace les trois canaux couleur par <b>une seule valeur de luminosité</b> par pixel : on passe de trois matrices à une seule.',a:'Une photo couleur imprimée en noir et blanc.',p:'Première opération du prétraitement (<code>to_gray_resized</code>). Les défauts recherchés (fissures, trous, rayures) se voient sans la couleur, et le calcul est trois fois plus léger.',f:'<code>cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)</code>'},
+redim:{n:'Redimensionnement',g:'img',x:100,y:330,s:'On change le nombre de pixels de l\'image. Pour <b>réduire</b>, <code>INTER_AREA</code> fait la moyenne de chaque bloc de pixels, ce qui évite les faux motifs (le repliement). Pour un <b>masque</b>, <code>INTER_NEAREST</code> recopie le pixel le plus proche, ce qui garde des valeurs 0 ou 1.',a:'Regarder une mosaïque de loin : chaque groupe de carreaux devient une seule couleur moyenne.',p:'Les images MVTec (900 ou 1024 px) sont réduites à <b>256 × 256</b> : c\'est 16 fois moins de pixels, donc des calculs bien plus rapides, et l\'on garde assez de détail. Les masques de vérité terrain sont réduits avec <code>INTER_NEAREST</code>.',v:'resize'},
+median:{n:'Filtre médian',g:'fil',x:290,y:110,s:'Pour chaque pixel, on prend les 9 valeurs de son voisinage 3 × 3, on les <b>trie</b> et on garde celle du <b>milieu</b> (la 5ᵉ). Un pixel aberrant (un point blanc isolé) est trié en bout de liste et disparaît, alors que les contours restent nets.',a:'Dans un groupe de 9 personnes, on prend la taille de la personne du milieu : un géant isolé ne change rien.',p:'Utilisé pour la bouteille et la noisette (<code>denoise: median</code>, 3 × 3). Il a été choisi grâce au PSNR et à la SSIM : sur le bruit poivre et sel, le PSNR passe de 17,70 à <b>34,85 dB</b>. Il n\'est pas utilisé pour le tapis (meilleur critère sans lui).',v:'median'},
+gaussien:{n:'Filtre gaussien',g:'fil',x:290,y:300,s:'Chaque pixel est remplacé par une <b>moyenne pondérée</b> de ses voisins, et les plus proches comptent le plus (les poids suivent une cloche). Cela <b>lisse</b> l\'image : c\'est un filtre passe-bas. σ règle la largeur de la cloche, donc la force du flou.',a:'Regarder l\'image à travers une vitre légèrement embuée.',p:'Il sert à quatre endroits : un flou 5 × 5 avant Otsu ; le lissage de la carte de chaleur (σ = 4) ; l\'estimation du fond du tapis (normalisation locale) ; le bord adouci des taches synthétiques. Sur le bruit gaussien, c\'est le meilleur filtre (29,79 dB).',v:'gauss'},
+sobel:{n:'Sobel',g:'fil',x:290,y:490,s:'Un filtre qui mesure la <b>variation</b> de luminosité, horizontalement et verticalement. Là où l\'image est uniforme il renvoie 0 ; sur un bord, il renvoie une grande valeur. C\'est un détecteur de <b>contours</b> (un filtre passe-haut).',a:'Passer le doigt sur une surface : on ne sent rien sur une partie lisse, on sent une marche sur un bord.',p:'Par zone, on calcule l\'<b>énergie moyenne du gradient de Sobel</b> (<code>features.py:79</code>). Une fissure ou une rayure ajoute des bords. Seul, il donne une AUROC de 0,971 (bouteille) et 0,878 (noisette).',f:'<code>cv2.Sobel(img, cv2.CV_32F, 1, 0)</code> et <code>(0, 1)</code>'},
+otsu:{n:'Seuillage d\'Otsu',g:'geo',x:480,y:90,s:'Il coupe l\'image en <b>noir et blanc</b> avec un seuil choisi <b>automatiquement</b> : celui qui sépare le mieux les deux groupes de pixels (le fond et l\'objet) dans l\'histogramme.',a:'Trier une classe en « grands » et « petits » en cherchant la taille qui fait deux groupes les plus différents possible.',p:'Il trouve le <b>masque de l\'objet</b> (la bouteille ou la noisette) sur l\'image floutée (<code>preprocessing.py:95</code>). On garde le plus grand contour ; son centroïde sert à recentrer l\'objet.',f:'<code>cv2.threshold(img, 0, 255, THRESH_BINARY + THRESH_OTSU)</code>'},
+moments:{n:'Moments',g:'geo',x:480,y:210,s:'Des sommes simples calculées sur les pixels d\'une forme. m₀₀ = nombre de pixels = l\'<b>aire</b>. m₁₀/m₀₀ et m₀₁/m₀₀ = la position moyenne = le <b>centroïde</b> (le centre de gravité).',a:'Trouver le point d\'équilibre d\'une forme découpée dans du carton.',p:'Deux usages : le <b>centre de l\'objet</b> (à partir du masque Otsu) pour l\'alignement, et le <b>centroïde de chaque défaut</b> détecté, affiché dans l\'interface.',f:'<code>cv2.moments(mask)</code>'},
+ecc:{n:'ECC (et NCC)',g:'geo',x:480,y:330,s:'La <b>NCC</b> (corrélation normalisée) mesure de −1 à 1 à quel point deux images se ressemblent. L\'<b>ECC</b> (Enhanced Correlation Coefficient) est un algorithme qui <b>ajuste petit à petit</b> une rotation et une translation pour que cette ressemblance avec la référence soit maximale.',a:'Faire coïncider deux calques en les déplaçant doucement jusqu\'à ce qu\'ils se superposent parfaitement.',p:'Alignement : on essaie d\'abord des rotations et on garde celle qui a la meilleure NCC, puis l\'ECC affine. Sur la bouteille, la NCC atteint 0,996. Une NCC &lt; 0,5 rend une image <b>INVALIDE</b> (objet non reconnu).',f:'<code>cv2.findTransformECC</code>'},
+warp:{n:'warpAffine',g:'geo',x:480,y:450,s:'Applique à toute l\'image une <b>transformation affine</b> décrite par une petite matrice 2 × 3 : rotation, translation, changement d\'échelle. Les pixels qui tombent entre deux positions sont <b>interpolés</b>.',a:'Faire tourner et glisser une photo sur une table.',p:'Il applique la matrice trouvée par l\'alignement (<code>INTER_LINEAR</code>, bords répliqués). Il sert aussi <b>en sens inverse</b> : la carte de chaleur, calculée sur l\'image alignée, est remise sur l\'image d\'origine avec la matrice inverse.',f:'<code>cv2.warpAffine(img, M, (w, h))</code>',v:'warp'},
+contours:{n:'Contours',g:'geo',x:1160,y:440,s:'À partir d\'une image noir et blanc, <code>findContours</code> trace le <b>bord</b> de chaque tache blanche. Ensuite, on mesure chaque tache : aire (<code>contourArea</code>), boîte englobante (<code>boundingRect</code>), centroïde (moments).',a:'Repasser au feutre le bord de chaque île sur une carte.',p:'Dernière étape de l\'inférence : la carte des z-scores est binarisée à z &gt; 3, puis chaque région devient un défaut, avec sa boîte rouge et son aire. Les régions de moins de 0,05 % de l\'image sont ignorées.',f:'<code>cv2.findContours</code>, <code>contourArea</code>, <code>boundingRect</code>'},
+orb:{n:'ORB',g:'des',x:660,y:520,s:'Détecte des <b>points clés</b> (coins, détails remarquables) et décrit chacun par une suite de <b>bits</b> (0/1). Deux points se comparent par la distance de Hamming (nombre de bits différents). Il est très rapide.',a:'Reconnaître un endroit grâce à quelques repères (un clocher, un pont) plutôt qu\'en regardant tout.',p:'Testé deux fois et <b>non retenu</b> : pour l\'alignement (ORB + RANSAC ne réussit que 21 % du temps sur la bouteille et 0 % sur la noisette, qui a peu de repères), et comme descripteur global en sac de mots.',f:'<code>cv2.ORB_create(nfeatures=500)</code>'},
+sift:{n:'SIFT',g:'des',x:660,y:620,s:'Comme ORB, il trouve des points clés, mais il les décrit par <b>128 nombres</b> (des histogrammes d\'orientations de gradient). Il reste stable si l\'image tourne ou change d\'échelle. Il est plus précis et plus lent qu\'ORB.',a:'Une empreinte digitale d\'un petit morceau d\'image, qui reste reconnaissable même si on tourne la photo.',p:'Combiné à ORB dans le sac de mots visuels. Seuls, ces descripteurs globaux donnent une AUROC de 0,910 / 0,656 / 0,449 : ils ne sont pas gardés dans les détecteurs finaux.',f:'<code>cv2.SIFT_create()</code>'},
+kmeans:{n:'K-Means',g:'des',x:840,y:570,s:'Range des points en <b>k groupes</b> : chaque point va au centre le plus proche, puis chaque centre se déplace au milieu de son groupe, et on recommence. Les centres finaux résument les données.',a:'Placer k stands dans un marché pour que chacun soit le plus près possible de ses clients.',p:'Il crée un vocabulaire de <b>64 « mots visuels »</b> à partir des descripteurs ORB/SIFT. Une image est alors décrite par l\'histogramme de ses mots (le <b>sac de mots</b>). Testé, non retenu.',f:'<code>MiniBatchKMeans(n_clusters=64)</code>'},
+zones:{n:'Zones',g:'feat',x:660,y:280,s:'On découpe l\'image en petits carrés qui se <b>chevauchent</b>, et on décrit chaque carré séparément par quelques nombres. On peut ainsi repérer <b>où</b> est le problème.',a:'Inspecter un mur carreau par carreau plutôt que d\'un seul coup d\'œil.',p:'Carrés de 32 px avec un pas de 16, soit 15 × 15 = <b>225 zones</b> ; pour la noisette, 16 px avec un pas de 8 = <b>961 zones</b> (avec 32 px, son AUROC tombe de 0,846 à 0,710). Par zone : moyenne, écart-type, contraste, Sobel, résidu (moyenne, max).',v:'zones'},
+zscore:{n:'z-score',g:'feat',x:1160,y:280,s:'Mesure <b>de combien d\'écarts-types</b> une valeur s\'éloigne de la normale : z = (valeur − moyenne) / écart-type. z ≈ 0 est habituel ; z &gt; 3 est très rare pour une valeur normale.',a:'Un élève de 2 m dans une classe où la moyenne est 1,70 m et l\'écart-type 10 cm : z = 3, c\'est exceptionnel.',p:'Le score de chaque zone est transformé en z-score avec la moyenne et l\'écart-type des zones <b>saines</b> notées hors pli. Ainsi, toutes les zones sont sur la même échelle, et la carte est binarisée à <b>z &gt; 3</b>.',v:'z'},
+acp:{n:'ACP',g:'ml',x:840,y:280,s:'L\'analyse en composantes principales trouve de <b>nouveaux axes</b> qui résument les données : le premier suit la direction où elles varient le plus, puis le suivant, etc. On ne garde que les premiers axes.',a:'Photographier un objet 3D sous l\'angle qui montre le plus de détails, puis jeter les angles inutiles.',p:'Elle garde <b>95 % de la variance</b> des caractéristiques de zone, juste avant le modèle (après VarianceThreshold et StandardScaler). Le modèle reçoit ainsi moins de dimensions redondantes. C\'est l\'idée des Eigenfaces (Ch. 1).',f:'<code>PCA(n_components=0.95)</code>',v:'pca'},
+ocsvm:{n:'One-Class SVM',g:'ml',x:1000,y:200,s:'Il n\'apprend qu\'<b>une classe</b>, les données saines, et trace une <b>frontière</b> autour d\'elles. Un nouveau point dedans est normal, dehors il est anormal. Le noyau RBF permet une frontière courbe ; ν = 0,05 accepte environ 5 % de saines dehors.',a:'Un élastique tendu autour d\'un nuage de points.',p:'<b>Le modèle retenu</b> pour les 3 catégories (5 modèles en ensemble). Il est sensible aux petits écarts : sur la noisette, il détecte 51/70 défauts (6/40 fausses alarmes).',f:'<code>OneClassSVM(kernel="rbf", nu=0.05)</code>',v:'svm'},
+iforest:{n:'Isolation Forest',g:'ml',x:1000,y:360,s:'Une forêt d\'arbres qui coupent les données <b>au hasard</b> jusqu\'à isoler chaque point. Un point anormal, rare et éloigné, est isolé en <b>peu de coupes</b>. Le score vient du nombre moyen de coupes.',a:'Un jeu de « devine qui ? » : il faut peu de questions pour trouver l\'intrus.',p:'Comparé à l\'OC-SVM dans la sélection et proposé dans l\'interface (<code>models_app/</code>). Plus prudent : 37/70 défauts de noisette détectés, avec seulement 1/40 fausse alarme.',f:'<code>IsolationForest(n_estimators=100)</code>',v:'if'},
+graine:{n:'Graine 42 (découpage aléatoire)',g:'pro',x:660,y:70,s:'Le hasard d\'un ordinateur est calculé à partir d\'un nombre de départ, la <b>graine</b>. Même graine = même « hasard » = mêmes résultats à chaque exécution. 42 est une valeur conventionnelle.',a:'Battre un jeu de cartes toujours de la même façon pour que chacun puisse refaire exactement la même partie.',p:'Le découpage train / validation (20 % des images saines en validation) est tiré avec la graine 42 (<code>split_train_val</code>), tout comme le mélange des plis et la position des défauts synthétiques. Le projet est donc <b>reproductible</b>.',f:'<code>np.random.default_rng(42).permutation(n)</code>'},
+kfold:{n:'KFold (validation croisée)',g:'pro',x:830,y:70,s:'On coupe les données en <b>k parts</b> (ici 5). On apprend sur 4 parts et on teste sur la 5ᵉ, puis on recommence en changeant la part de test. Chaque donnée est testée une fois, par un modèle qui ne l\'a jamais vue.',a:'Cinq élèves se partagent les questions d\'un examen blanc : chacun corrige une partie qu\'il n\'a pas révisée.',p:'Les 880 images saines (train + val) sont réparties en 5 plis (<code>KFold(5, shuffle=True)</code>). Chaque image reçoit un score <b>hors pli</b>, et ses versions synthétiques aussi. Les 5 modèles de pli forment ensuite le détecteur final.',v:'kfold'},
+selection:{n:'Sélection',g:'pro',x:1000,y:70,s:'Choisir la meilleure configuration parmi plusieurs candidats, avec un <b>critère fixé à l\'avance</b> et sans regarder le test.',a:'Choisir son équipe sur des matchs d\'entraînement, pas sur la finale.',p:'<b>48 candidats</b> : 3 familles de caractéristiques × 2 stratégies × 4 modèles × 2 agrégations. Critère = AUROC sur les défauts synthétiques hors pli. Retenu : sans histogramme + OC-SVM (0,996 / 0,895 / 0,956). Résultat dans <code>selection_zones_*.csv</code>.'},
+auroc:{n:'AUROC',g:'mes',x:1320,y:70,s:'L\'aire sous la courbe ROC, entre 0,5 (le hasard) et 1 (parfait). Elle se lit comme la <b>probabilité qu\'une image défectueuse ait un score plus élevé qu\'une image saine</b> tirée au hasard. Elle ne dépend d\'aucun seuil.',a:'Si l\'on présente au juge une pièce saine et une pièce cassée, combien de fois sur 100 désigne-t-il la bonne ?',p:'C\'est la métrique principale : 0,990 (bouteille), 0,846 (noisette), 0,779 (tapis). L\'AUROC <b>pixel</b> mesure la carte de chaleur face aux masques : 0,954 / 0,886 / 0,771. L\'AUROC synthétique sert de critère de sélection.',v:'roc'},
+ap:{n:'AP (précision moyenne)',g:'mes',x:1320,y:170,s:'L\'aire sous la courbe <b>précision-rappel</b>. La précision est la part des alertes qui sont de vrais défauts ; le rappel est la part des défauts trouvés. L\'AP résume les deux sur tous les seuils possibles, de 0 à 1.',a:'Un détecteur de métaux sur une plage : trouve-t-il les pièces (rappel) sans sonner pour rien (précision) ?',p:'0,997 (bouteille), 0,914 (noisette), 0,923 (tapis). Elle est élevée même pour le tapis, parce que le test contient beaucoup de défauts (89 sur 117).'},
+f1:{n:'F1',g:'mes',x:1320,y:270,s:'La <b>moyenne harmonique</b> de la précision et du rappel, <b>au seuil choisi</b> : F1 = 2·P·R / (P + R). Elle est élevée seulement si les deux le sont.',a:'Une note qui ne monte que si l\'on est à la fois exact et complet.',p:'0,961 (bouteille), 0,803 (noisette), 0,560 (tapis). Le tapis a peu de fausses alarmes (1/28), mais il manque beaucoup de défauts (35/89 détectés), donc son rappel et son F1 sont bas.'},
+metriques:{n:'Métriques (CSV)',g:'mes',x:1320,y:370,s:'L\'ensemble des mesures de qualité, enregistrées dans des fichiers <b>CSV</b> : des tableaux en texte, avec une ligne par résultat et des colonnes séparées par des virgules, lisibles par Excel ou pandas.',a:'Le bulletin de notes du détecteur.',p:'<code>evaluate.py</code> écrit <code>metriques_image.csv</code> (AUROC, AP, F1, détectés, fausses alarmes), <code>metriques_pixel.csv</code> et <code>auroc_par_defaut.csv</code> dans <code>results/06_evaluation/</code>.'},
+ablation:{n:'Ablation',g:'mes',x:1320,y:470,s:'On <b>retire une seule brique</b> du système, on refait tout, et on mesure la différence. Cela prouve ce que chaque brique apporte vraiment.',a:'Retirer un ingrédient d\'une recette pour voir s\'il change le goût.',p:'<code>evaluate.py --ablation</code>, résultats dans <code>ablation_*.csv</code>. Exemples : sans normalisation locale, le tapis passe de 0,779 à <b>0,351</b> ; avec des zones de 32 px, la noisette passe de 0,846 à <b>0,710</b> ; sans alignement, la bouteille passe de 0,990 à 0,983.'},
+psnr:{n:'PSNR',g:'mes',x:100,y:480,s:'Mesure, en décibels, à quel point une image filtrée est <b>proche de l\'originale propre</b>. On calcule d\'abord l\'erreur moyenne au carré (MSE), puis PSNR = 10·log₁₀(255² / MSE). Plus c\'est haut, mieux c\'est.',a:'Le volume du signal comparé au volume du grésillement.',p:'Au notebook 02-A, on ajoute un bruit connu, on applique chaque filtre et on compare : médian 3 × 3 = <b>34,85 dB</b> sur le poivre et sel, contre 24,67 pour la moyenne et 17,72 pour le bilatéral.',f:'<code>skimage.metrics.peak_signal_noise_ratio</code>'},
+ssim:{n:'SSIM',g:'mes',x:100,y:590,s:'L\'indice de similarité structurelle, de 0 à 1. Il compare la <b>luminosité</b>, le <b>contraste</b> et la <b>structure</b> (les formes) de deux images, morceau par morceau. Il colle mieux que le PSNR à ce que perçoit l\'œil.',a:'Demander à quelqu\'un : « ces deux photos te semblent-elles pareilles ? »',p:'Complète le PSNR pour choisir le filtre : avec le médian 3 × 3, la SSIM passe de 0,444 à <b>0,913</b> sur le poivre et sel ; le médian 5 × 5 n\'atteint que 0,738 (il efface des détails).',f:'<code>skimage.metrics.structural_similarity</code>'}};
+
+/* ---------- les liens ---------- */
+const L=[
+['matrice','gris','une image en gris = une seule matrice au lieu de trois'],
+['gris','redim','l\'image grise est ensuite réduite à 256 × 256'],
+['redim','median','on filtre l\'image déjà réduite'],
+['median','psnr','le médian a été choisi grâce au PSNR (34,85 dB)'],
+['median','ssim','… et à la SSIM (0,913)'],
+['gaussien','psnr','le gaussien a été comparé au médian avec les mêmes mesures'],
+['psnr','ssim','deux façons complémentaires de comparer une image filtrée à l\'originale'],
+['median','gaussien','deux filtres de lissage : l\'un trie (non linéaire), l\'autre fait une moyenne pondérée'],
+['gaussien','sobel','gaussien = passe-bas (lisse), Sobel = passe-haut (garde les bords)'],
+['gaussien','otsu','un flou gaussien 5 × 5 retire le bruit avant le seuil d\'Otsu'],
+['otsu','moments','le masque d\'Otsu donne le centroïde de l\'objet par les moments'],
+['moments','warp','le centroïde sert à recentrer l\'objet (translation)'],
+['ecc','warp','l\'ECC affine la matrice que warpAffine applique'],
+['orb','warp','ORB + RANSAC a été essayé pour trouver la matrice d\'alignement, puis rejeté'],
+['orb','kmeans','les descripteurs ORB sont regroupés en 64 mots visuels'],
+['sift','kmeans','les descripteurs SIFT aussi'],
+['orb','sift','deux détecteurs de points clés : binaire et rapide, ou 128 nombres et précis'],
+['warp','zones','l\'image alignée est découpée en zones'],
+['matrice','zones','une zone est un petit morceau de la matrice'],
+['sobel','zones','l\'énergie de Sobel est calculée dans chaque zone'],
+['zones','acp','les caractéristiques des zones passent par l\'ACP 95 %'],
+['acp','ocsvm','l\'ACP prépare les données de l\'OC-SVM'],
+['acp','iforest','… et de l\'Isolation Forest'],
+['ocsvm','iforest','les deux modèles sont comparés pendant la sélection'],
+['ocsvm','zscore','le score brut de chaque zone devient un z-score'],
+['iforest','zscore','idem pour l\'Isolation Forest'],
+['zscore','contours','la carte est binarisée à z > 3, puis on trace les contours des régions'],
+['gaussien','contours','la carte de chaleur est lissée (σ = 4) avant la binarisation'],
+['contours','moments','le centroïde de chaque défaut est calculé par les moments'],
+['warp','contours','la carte est remise sur l\'image d\'origine par la matrice inverse'],
+['graine','kfold','la graine fixe le mélange des plis : mêmes plis à chaque exécution'],
+['kfold','selection','les scores hors pli servent à comparer les 48 candidats'],
+['ocsvm','selection','l\'OC-SVM fait partie des candidats…'],
+['iforest','selection','… ainsi que l\'Isolation Forest'],
+['selection','auroc','critère de sélection = AUROC sur les défauts synthétiques'],
+['auroc','ap','deux mesures sans seuil : ROC et précision-rappel'],
+['ap','f1','toutes deux combinent précision et rappel ; F1 au seuil choisi'],
+['auroc','metriques','l\'AUROC est enregistrée dans metriques_image.csv'],
+['ap','metriques','l\'AP aussi'],
+['f1','metriques','le F1 aussi'],
+['metriques','ablation','l\'ablation compare les métriques avec et sans une brique'],
+['kfold','ocsvm','le détecteur final est l\'ensemble des 5 modèles de pli'],
+['zscore','auroc','le score de l\'image (zone la plus suspecte) est ce que mesure l\'AUROC']];
+
+const PATHS={
+'Une image traverse le pipeline':['matrice','gris','redim','median','gaussien','otsu','moments','ecc','warp','zones','sobel','acp','ocsvm','zscore','contours'],
+'Choisir le filtre':['median','gaussien','psnr','ssim'],
+'Aligner un objet':['gaussien','otsu','moments','ecc','warp'],
+'Choisir le modèle':['graine','kfold','zones','acp','ocsvm','iforest','zscore','selection','auroc'],
+'Évaluer':['zscore','auroc','ap','f1','metriques','ablation'],
+'Descripteurs testés':['orb','sift','kmeans','warp']};
+
+/* ---------- carte ---------- */
+const svg=$('map'),NS='http://www.w3.org/2000/svg';const W=150,H=44;
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const gl=[['IMAGE',100,30,'img'],['FILTRAGE',290,30,'fil'],['FORME',480,30,'geo'],['QUALITÉ DU FILTRE',100,425,'mes']];
+gl.forEach(([t,x,y,g])=>{const e=el('text',{x,y,class:'gl','text-anchor':'middle'});e.style.fill=`var(${G[g][1]})`;e.textContent=t;svg.appendChild(e)});
+const edges=L.map(([a,b,r])=>{const A=C[a],B=C[b];const dx=B.x-A.x,dy=B.y-A.y;let d;
+if(Math.abs(dx)<5){const bx=A.x+(A.x<700?-95:95);d=`M${A.x} ${A.y}C${bx} ${A.y} ${bx} ${B.y} ${B.x} ${B.y}`}else{const mx=(A.x+B.x)/2;d=`M${A.x} ${A.y}C${mx} ${A.y} ${mx} ${B.y} ${B.x} ${B.y}`}
+const p=el('path',{d,class:'lk'});svg.appendChild(p);return{a,b,r,p}});
+const nodes={};Object.entries(C).forEach(([k,c])=>{const g=el('g',{class:'nd',tabindex:0,role:'button','aria-label':c.n,transform:`translate(${c.x-W/2},${c.y-H/2})`});g.style.setProperty('--c',`var(${G[c.g][1]})`);
+g.appendChild(el('rect',{width:W,height:H,rx:8}));g.appendChild(el('rect',{class:'bar',width:6,height:H,rx:3}));const t=el('text',{x:W/2+3,y:H/2});t.textContent=c.n.length>19?c.n.replace(' (découpage aléatoire)','').replace(' (validation croisée)','').replace(' (précision moyenne)','').replace(' (et NCC)',''):c.n;g.appendChild(t);
+g.onclick=()=>{stopPath();focus(k,true)};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stopPath();focus(k,true)}};svg.appendChild(g);nodes[k]=g});
+function clear(){svg.classList.remove('focus');Object.values(nodes).forEach(n=>n.classList.remove('on','nb'));edges.forEach(e=>e.p.classList.remove('on'))}
+function focus(k,explain){clear();svg.classList.add('focus');nodes[k].classList.add('on');const ls=edges.filter(e=>e.a===k||e.b===k);ls.forEach(e=>{e.p.classList.add('on');nodes[e.a===k?e.b:e.a].classList.add('nb')});
+if(explain)$('why').innerHTML=`<b>${C[k].n}</b> : ${ls.length} lien${ls.length>1?'s':''}<br>`+ls.map(e=>`→ <a href="#c_${e.a===k?e.b:e.a}">${C[e.a===k?e.b:e.a].n}</a> : ${e.r}`).join('<br>')+`<br><a href="#c_${k}">Lire la fiche ↓</a>`}
+let pt=null;function stopPath(){clearInterval(pt);pt=null;[...$('paths').children].forEach(b=>b.classList.remove('on'))}
+Object.entries(PATHS).forEach(([name,seq])=>{const b=document.createElement('button');b.type='button';b.textContent='▶ '+name;b.onclick=()=>{stopPath();b.classList.add('on');clear();svg.classList.add('focus');let i=0;const lines=[];
+const step=()=>{if(i>=seq.length){clearInterval(pt);pt=null;return}const k=seq[i];nodes[k].classList.add('on');if(i>0){const a=seq[i-1];const e=edges.find(e=>(e.a===a&&e.b===k)||(e.a===k&&e.b===a));if(e){e.p.classList.add('on');lines.push(`${i}. ${C[a].n} → ${C[k].n} : ${e.r}`)}else lines.push(`${i}. ${C[a].n} → ${C[k].n}`)}$('why').innerHTML=`<b>${name}</b><br>`+(lines.length?lines.join('<br>'):'départ : '+C[k].n);i++};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){while(i<seq.length)step()}else{step();pt=setInterval(step,1100)}};$('paths').appendChild(b)});
+$('legend').innerHTML=Object.values(G).map(([n,v])=>`<span><i style="background:var(${v})"></i>${n}</span>`).join('');
+
+/* ---------- petites illustrations ---------- */
+const VZ={
+mat:`<svg viewBox="0 0 300 110">${[[12,40,90,200],[35,60,140,230],[20,80,180,255]].map((r,j)=>r.map((v,i)=>`<rect x="${10+i*36}" y="${8+j*32}" width="34" height="30" fill="rgb(${v},${v},${v})" stroke="var(--line)"/><text x="${27+i*36}" y="${27+j*32}" text-anchor="middle" style="fill:${v>128?'#000':'#fff'}">${v}</text>`).join('')).join('')}<text x="170" y="40">0 = noir</text><text x="170" y="62">255 = blanc</text><text x="170" y="84">256 × 256 cases</text></svg>`,
+resize:`<svg viewBox="0 0 300 100"><g>${[0,1,2,3].map(j=>[0,1,2,3].map(i=>`<rect x="${10+i*20}" y="${10+j*20}" width="20" height="20" fill="rgb(${[40,60,200,220][i]+j*5},${[40,60,200,220][i]+j*5},${[40,60,200,220][i]+j*5})" stroke="var(--line)"/>`).join('')).join('')}</g><path d="M100 50H150" stroke="var(--red)" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="0" to="-22" dur="1s" repeatCount="indefinite"/></path><rect x="160" y="10" width="40" height="40" fill="rgb(55,55,55)"/><rect x="200" y="10" width="40" height="40" fill="rgb(215,215,215)"/><rect x="160" y="50" width="40" height="40" fill="rgb(60,60,60)"/><rect x="200" y="50" width="40" height="40" fill="rgb(220,220,220)"/><text x="250" y="55">moyenne</text><text x="250" y="70">des blocs</text></svg>`,
+median:`<svg viewBox="0 0 300 100"><g>${[10,11,12,9,255,13,11,10,11].map((v,i)=>`<rect x="${10+(i%3)*28}" y="${10+Math.floor(i/3)*28}" width="26" height="26" fill="${i===4?'var(--red)':'var(--soft)'}" stroke="var(--line)"/><text x="${23+(i%3)*28}" y="${27+Math.floor(i/3)*28}" text-anchor="middle" style="${i===4?'fill:#fff':''}">${v}</text>`).join('')}</g><text x="110" y="30">trié : 9 10 10 11 <tspan style="fill:var(--red)">11</tspan> 11 12 13 255</text><text x="110" y="55">médian = 11 (le 255 disparaît)</text><text x="110" y="80">moyenne = 38 (il s'étale)</text></svg>`,
+gauss:`<svg viewBox="0 0 300 100"><path d="M10 90${Array.from({length:61},(_,i)=>{const x=i/60*2-1;return ` L${10+i*4.6} ${90-75*Math.exp(-x*x*6)}`}).join('')}" fill="none" stroke="var(--red)" stroke-width="3"/><text x="150" y="25" text-anchor="middle">poids en cloche</text><text x="150" y="98" text-anchor="middle" style="fill:var(--mut)">voisins proches = poids forts</text></svg>`,
+warp:`<svg viewBox="0 0 300 110"><rect x="30" y="25" width="60" height="60" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/><rect x="30" y="25" width="60" height="60" fill="var(--soft)" stroke="var(--red)" stroke-width="2.5"><animateTransform attributeName="transform" type="rotate" values="0 60 55;25 60 55;25 60 55;0 60 55" dur="4s" repeatCount="indefinite"/></rect><text x="130" y="40">[ cos θ  −sin θ  tx ]</text><text x="130" y="62">[ sin θ   cos θ  ty ]</text><text x="130" y="88" style="fill:var(--mut)">matrice 2 × 3</text></svg>`,
+zones:`<svg viewBox="0 0 300 110"><rect x="10" y="5" width="100" height="100" fill="var(--soft)" stroke="var(--line)"/>${[0,1,2,3,4].map(i=>`<line x1="${10+i*25}" y1="5" x2="${10+i*25}" y2="105" stroke="var(--line)"/><line x1="10" y1="${5+i*25}" x2="110" y2="${5+i*25}" stroke="var(--line)"/>`).join('')}<rect x="10" y="5" width="50" height="50" fill="none" stroke="var(--red)" stroke-width="3"><animateTransform attributeName="transform" type="translate" values="0 0;25 0;50 0;50 25;25 25;0 25;0 50;25 50;50 50;0 0" dur="6s" repeatCount="indefinite"/></rect><text x="125" y="35">zone de 32 px</text><text x="125" y="55">pas de 16 px</text><text x="125" y="75">→ chevauchement</text><text x="125" y="95">→ 15 × 15 = 225</text></svg>`,
+z:`<svg viewBox="0 0 300 110"><path d="M10 95${Array.from({length:61},(_,i)=>{const x=(i/60)*8-4;return ` L${10+i*4.6} ${95-75*Math.exp(-x*x/2)}`}).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><line x1="${10+(7/8)*276}" y1="10" x2="${10+(7/8)*276}" y2="98" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${10+(7/8)*276-4}" y="22" text-anchor="end" style="fill:var(--red)">z = 3</text><text x="148" y="108" text-anchor="middle" style="fill:var(--mut)">0 = normal</text></svg>`,
+pca:`<svg viewBox="0 0 300 110">${Array.from({length:40},(_,i)=>{const t=(i*37%40)/40*2-1,u=((i*13)%17)/17-.5;return `<circle cx="${110+t*80+u*10}" cy="${60-t*35+u*22}" r="3" fill="var(--ink)" opacity=".7"/>`}).join('')}<line x1="25" y1="97" x2="195" y2="23" stroke="var(--red)" stroke-width="3"/><line x1="98" y1="40" x2="122" y2="80" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="205" y="30" style="fill:var(--red)">axe 1 : garde</text><text x="205" y="85">axe 2 : peu utile</text></svg>`,
+svm:`<svg viewBox="0 0 300 110">${Array.from({length:30},(_,i)=>`<circle cx="${110+Math.cos(i*2.4)*(10+(i%5)*7)}" cy="${55+Math.sin(i*2.4)*(8+(i%4)*7)}" r="3" fill="var(--ink)" opacity=".75"/>`).join('')}<ellipse cx="110" cy="55" rx="52" ry="42" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="330" stroke-dashoffset="330"><animate attributeName="stroke-dashoffset" values="330;0;0" dur="4s" repeatCount="indefinite"/></ellipse><circle cx="200" cy="25" r="5" fill="var(--red)"/><text x="210" y="29">dehors = anomalie</text></svg>`,
+if:`<svg viewBox="0 0 300 110"><rect x="10" y="5" width="180" height="100" fill="none" stroke="var(--line)"/>${Array.from({length:30},(_,i)=>`<circle cx="${70+Math.cos(i*2.4)*(6+(i%5)*6)}" cy="${60+Math.sin(i*2.4)*(6+(i%4)*7)}" r="3" fill="var(--ink)" opacity=".75"/>`).join('')}<circle cx="165" cy="20" r="5" fill="var(--red)"/><line x1="130" y1="5" x2="130" y2="105" stroke="var(--red)" stroke-width="2"><animate attributeName="opacity" values="0;1;1" dur="3s" repeatCount="indefinite"/></line><line x1="130" y1="40" x2="190" y2="40" stroke="var(--red)" stroke-width="2"><animate attributeName="opacity" values="0;0;1" dur="3s" repeatCount="indefinite"/></line><text x="200" y="30">isolé en</text><text x="200" y="48">2 coupes</text></svg>`,
+kfold:`<svg viewBox="0 0 300 110">${[0,1,2,3,4].map(f=>[0,1,2,3,4].map(j=>`<rect x="${10+j*42}" y="${5+f*20}" width="40" height="16" rx="3" fill="${j===f?'var(--red)':'var(--soft)'}" stroke="var(--line)"/>`).join('')+`<text x="225" y="${17+f*20}">pli ${f+1}</text>`).join('')}</svg>`,
+roc:`<svg viewBox="0 0 300 110"><rect x="10" y="5" width="100" height="100" fill="none" stroke="var(--line)"/><line x1="10" y1="105" x2="110" y2="5" stroke="var(--mut)" stroke-dasharray="4 4"/><path d="M10 105 C12 20 30 8 110 5 L110 105Z" fill="var(--red)" opacity=".18"/><path d="M10 105 C12 20 30 8 110 5" fill="none" stroke="var(--red)" stroke-width="3"/><text x="125" y="30" style="fill:var(--red)">aire = AUROC</text><text x="125" y="55">0,5 = hasard (diagonale)</text><text x="125" y="80">1 = parfait</text></svg>`};
+
+/* ---------- fiches ---------- */
+const nb={};edges.forEach(e=>{(nb[e.a]=nb[e.a]||[]).push([e.b,e.r]);(nb[e.b]=nb[e.b]||[]).push([e.a,e.r])});
+$('groups').innerHTML=Object.entries(G).map(([g,[name,v]])=>{const ks=Object.keys(C).filter(k=>C[k].g===g);return `<div class="grp" id="g_${g}"><h2><i style="background:var(${v})"></i>${name}</h2><div class="cards">${ks.map(k=>{const c=C[k];return `<article class="cd reveal" id="c_${k}" style="--c:var(${v})" data-s="${(c.n+' '+c.s+' '+c.p).replace(/<[^>]+>/g,'').toLowerCase().replace(/"/g,'')}"><h3>${c.n}${c.f?`<small>${c.f.replace(/<[^>]+>/g,'').split('(')[0]}</small>`:''}</h3>${c.v?`<div class="viz">${VZ[c.v]}</div>`:''}<p class="simple">${c.s}</p><p class="ana">${c.a}</p><div class="proj"><b class="k">DANS LE PROJET</b>${c.p}</div><div class="links"><span class="r">Lié à :</span>${(nb[k]||[]).map(([o,r])=>`<button type="button" data-k="${o}" title="${r.replace(/"/g,'')}">${C[o].n}</button>`).join('')}<button type="button" data-map="${k}" style="border-color:var(--red);color:var(--red)">voir sur la carte ↑</button></div></article>`}).join('')}</div></div>`}).join('');
+$('navs').innerHTML+=Object.entries(G).map(([g,[n,v]])=>`<a href="#g_${g}"><i style="background:var(${v})"></i>${n}</a>`).join('');
+document.querySelectorAll('.links button[data-k]').forEach(b=>b.onclick=()=>{const t=$('c_'+b.dataset.k);t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1400)});
+document.querySelectorAll('.links button[data-map]').forEach(b=>b.onclick=()=>{stopPath();focus(b.dataset.map,true);$('carte').scrollIntoView({behavior:'smooth'})});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.05});
+document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
+$('q').oninput=()=>{const q=$('q').value.trim().toLowerCase();document.querySelectorAll('.cd').forEach(c=>c.classList.toggle('hide',q&&!c.dataset.s.includes(q)));document.querySelectorAll('.grp').forEach(g=>g.classList.toggle('hide',!g.querySelector('.cd:not(.hide)')))};
+}
+</script>
+</body>
+</html>
