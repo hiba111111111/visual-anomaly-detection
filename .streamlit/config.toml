@@ -1,0 +1,11 @@
+# Thème de l'interface de démonstration (streamlit run app.py) : sombre, style poste d'inspection.
+[theme]
+base = "dark"
+primaryColor = "#22d3ee"
+backgroundColor = "#0b1220"
+secondaryBackgroundColor = "#111a2e"
+textColor = "#e2e8f0"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
