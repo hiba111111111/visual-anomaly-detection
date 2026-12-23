@@ -10,7 +10,7 @@ Rappel du pipeline et lien avec le cours :
 | Étape du sujet | Réalisation | Cours |
 |---|---|---|
 | 1. Prétraitement | gris, 256×256 `INTER_AREA` ; **filtre médian 3×3** (objets) ; **normalisation locale** de l'éclairage (texture) ; **alignement** (centroïde Otsu, puis recherche de rotation). Variantes choisies par catégorie avec le critère sans étiquettes (section 4) | Ch. 2 (échantillonnage, histogrammes, transformations géométriques, interpolation) ; Ch. 3 (médian, passe-bas, régions) |
-| 2. Caractéristiques | **histogrammes d'intensité par zone** (32 ou 16 px), moyenne, écart-type, contraste, Sobel, résidu \\|I−I_ref\\| ; **ORB / SIFT** en sac de mots visuels | Ch. 2 (histogrammes, soustraction d'images) ; Ch. 3 (Sobel) ; Ch. 1 (ORB, SIFT, Hamming) |
+| 2. Caractéristiques | histogrammes d'intensité par zone (comparés, non retenus : détecteurs finaux « sans_histogramme ») ; par zone (32 ou 16 px) : moyenne, écart-type, contraste, Sobel, résidu \\|I−I_ref\\| ; **ORB / SIFT** en sac de mots visuels | Ch. 2 (histogrammes, soustraction d'images) ; Ch. 3 (Sobel) ; Ch. 1 (ORB, SIFT, Hamming) |
 | 3. Apprentissage | **One-Class SVM** et **Isolation Forest** sur les seules images saines ; ACP ; validation croisée ; sélection par anomalies synthétiques | Ch. 1 (SVM, ACP) |
 | 4. Reconnaissance | score > seuil → anomalie ; carte de chaleur ; contours, boîte, aire, centroïde | Ch. 3 (représentation des formes) |
 
