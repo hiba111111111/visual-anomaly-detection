@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vision par ordinateur : chapitres 1 à 3 et projet</title>
-<meta name="claude:search" content="Résumé animé et interactif des chapitres 1 à 3 du cours de vision par ordinateur (introduction, formation et prétraitement de l'image, bruit et filtrage) avec des démonstrations sur de vraies images MVTec AD, et le lien de chaque notion avec le projet de détection d'anomalies visuelles.">
+<title>Vision par ordinateur : chapitres 1 à 7 et projet</title>
+<meta name="claude:search" content="Résumé animé et interactif des chapitres 1 à 7 du cours de vision par ordinateur (introduction, formation et prétraitement de l'image, bruit et filtrage, traitement d'images et de vidéos, descripteurs, classification, audio) avec des démonstrations sur de vraies images MVTec AD, et le lien de chaque notion avec le projet de détection d'anomalies visuelles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#2b2b2b);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff3b5c);--ok:light-dark(#1f7a45,#4cc584);--c1:light-dark(#0b5cad,#5aa7f0);--c2:light-dark(#b25a00,#f0a04b);--c3:light-dark(#6b3fa0,#b48be6)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#e3e3e3,#2b2b2b);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff3b5c);--ok:light-dark(#1f7a45,#4cc584);--c1:light-dark(#0b5cad,#5aa7f0);--c2:light-dark(#b25a00,#f0a04b);--c3:light-dark(#6b3fa0,#b48be6);--c4:light-dark(#00756a,#3fc4b4);--c5:light-dark(#9c2f63,#f07ab4);--c6:light-dark(#4b6b00,#a9d65a);--c7:light-dark(#5a5a5a,#bdbdbd)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -35,13 +35,14 @@ nav .scroll{display:flex;gap:4px;padding:10px max(5vw,16px);max-width:1340px;mar
 nav a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px}
 nav a:hover,nav a:focus-visible{background:var(--soft);outline:2px solid var(--red);outline-offset:-2px}
 nav a i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.kp{background:var(--red)}
+.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4)}.k5{background:var(--c5)}.k6{background:var(--c6)}.k7{background:var(--c7)}.kp{background:var(--red)}
 
 /* chapitre */
 .chhead{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
 .chnum{font-stretch:125%;font-weight:800;font-size:clamp(64px,10vw,120px);line-height:.8}
 .ch1 .chnum{color:var(--c1)}.ch2 .chnum{color:var(--c2)}.ch3 .chnum{color:var(--c3)}
-.ch1{--cc:var(--c1)}.ch2{--cc:var(--c2)}.ch3{--cc:var(--c3)}
+.ch1{--cc:var(--c1)}.ch2{--cc:var(--c2)}.ch3{--cc:var(--c3)}.ch4{--cc:var(--c4)}.ch5{--cc:var(--c5)}.ch6{--cc:var(--c6)}.ch7{--cc:var(--c7)}
+.ch4 .chnum{color:var(--c4)}.ch5 .chnum{color:var(--c5)}.ch6 .chnum{color:var(--c6)}.ch7 .chnum{color:var(--c7)}
 .concept{border-top:2px solid var(--line);padding-top:26px;margin-top:30px}
 .concept>.lab{font-size:13px;font-weight:800;color:var(--cc);letter-spacing:.04em;margin-bottom:6px}
 .card{background:var(--soft);border-radius:8px;padding:16px 18px}
@@ -50,6 +51,15 @@ nav a i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .proj{border:2px solid var(--red);border-radius:8px;padding:14px 16px 6px;margin-top:16px;position:relative}
 .proj::before{content:"DANS LE PROJET";position:absolute;top:-11px;left:12px;background:var(--bg);color:var(--red);font-size:12px;font-weight:800;padding:0 6px;letter-spacing:.06em}
 .proj p,.proj li{font-size:15.5px}
+.proj.no{border-color:var(--line);border-style:dashed}
+.proj.no::before{content:"PAS DANS LE PROJET";color:var(--mut)}
+.bgd{display:inline-grid;grid-template-columns:repeat(12,minmax(0,22px));gap:2px}
+.bgd span{aspect-ratio:1;background:var(--soft);border-radius:2px;border:1px solid var(--line)}
+#m4_in span{cursor:pointer}
+.bgd span.on{background:var(--cc);border-color:var(--cc)}
+.bgd span.add{background:var(--ok);border-color:var(--ok)}
+.bgd span.del{background:repeating-linear-gradient(45deg,transparent 0 3px,var(--red) 3px 5px);border-color:var(--red)}
+ol{margin:0 0 12px;padding-left:22px}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
 .reveal.on{opacity:1;transform:none}
 
@@ -150,7 +160,7 @@ svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
 .map a small{display:block;font-weight:500;font-size:13px;opacity:.9;margin-top:4px}
 .map a::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;border:14px solid rgba(255,255,255,.18);animation:spin 9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg) scale(1.1)}}
-.m1{background:var(--c1)}.m2{background:var(--c2)}.m3{background:var(--c3)}.mp{background:var(--red)}
+.m1{background:var(--c1)}.m2{background:var(--c2)}.m3{background:var(--c3)}.m4{background:var(--c4)}.m5{background:var(--c5)}.m6{background:var(--c6)}.m7{background:var(--c7)}.mp{background:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
 @media print{nav{display:none}.reveal{opacity:1;transform:none}}
 </style>
@@ -161,6 +171,10 @@ svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
 <a href="#ch1"><i class="k1"></i>Ch. 1 Introduction</a>
 <a href="#ch2"><i class="k2"></i>Ch. 2 Formation et prétraitement</a>
 <a href="#ch3"><i class="k3"></i>Ch. 3 Bruit et filtrage</a>
+<a href="#ch4"><i class="k4"></i>Ch. 4 Images et vidéos</a>
+<a href="#ch5"><i class="k5"></i>Ch. 5 Descripteurs</a>
+<a href="#ch6"><i class="k6"></i>Ch. 6 Classification</a>
+<a href="#ch7"><i class="k7"></i>Ch. 7 Audio</a>
 <a href="#liens"><i class="kp"></i>Cours → projet</a>
 <a href="#formules"><i class="kp"></i>Formules</a>
 <a href="#quiz"><i class="kp"></i>Vrai ou faux</a>
@@ -168,21 +182,25 @@ svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
 
 <header class="band hero" id="top"><div class="in">
 <p style="font-weight:700;color:var(--red);margin-bottom:12px">Vision par ordinateur · Prof. Houda Orchi · révision</p>
-<h1>Les chapitres 1 à 3,<br>vus depuis le projet</h1>
+<h1>Les chapitres 1 à 7,<br>vus depuis le projet</h1>
 <p class="lead" style="margin-top:16px">Chaque notion du cours est ici en trois temps : l'idée et sa formule, une démonstration à manipuler (souvent sur une vraie image MVTec AD), puis l'endroit où le projet de détection d'anomalies l'utilise, avec le résultat mesuré.</p>
 <div class="map">
 <a class="m1" href="#ch1"><b>1</b><span>Introduction<small>image = matrice, chaîne de traitement, histoire, descripteurs, apprentissage</small></span></a>
 <a class="m2" href="#ch2"><b>2</b><span>Formation et prétraitement<small>caméra, capteur, échantillonnage, couleur, formats, histogramme, géométrie</small></span></a>
 <a class="m3" href="#ch3"><b>3</b><span>Bruit et filtrage<small>modèles de bruit, convolution, filtres linéaires et d'ordre, qualité, forme</small></span></a>
+<a class="m4" href="#ch4"><b>4</b><span>Images et vidéos<small>morphologie, contours, Freeman, segmentation, mouvement et suivi</small></span></a>
+<a class="m5" href="#ch5"><b>5</b><span>Descripteurs<small>statistiques, GLCM, ondelettes de Haar, Harris, SIFT</small></span></a>
+<a class="m6" href="#ch6"><b>6</b><span>Classification<small>chaîne de reconnaissance, KNN, neurone, SVM et noyaux</small></span></a>
+<a class="m7" href="#ch7"><b>7</b><span>Audio et voix<small>Nyquist, Fourier, spectrogramme, Mel, MFCC, CNN audio</small></span></a>
 <a class="mp" href="#liens"><b>→</b><span>Le projet<small>détection d'anomalies sur bouteille, noisette et tapis : chaque brique vient du cours</small></span></a>
 </div>
 <svg class="sch" viewBox="0 0 900 120" style="margin-top:22px" role="img" aria-label="Le projet suit la chaîne du cours : image, prétraitement, caractéristiques, modèle, décision">
 <g font-weight="700">
 <rect x="10" y="30" width="150" height="60" rx="8" fill="var(--c2)"/><text x="85" y="57" text-anchor="middle" fill="#fff" style="fill:#fff">Image PNG</text><text x="85" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 2 : formation</text>
-<rect x="190" y="30" width="160" height="60" rx="8" fill="var(--c3)"/><text x="270" y="57" text-anchor="middle" style="fill:#fff">Prétraitement</text><text x="270" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 2 et 3 : gris, médian, alignement</text>
-<rect x="380" y="30" width="160" height="60" rx="8" fill="var(--c2)"/><text x="460" y="57" text-anchor="middle" style="fill:#fff">Caractéristiques</text><text x="460" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">stats, Sobel, résidu</text>
-<rect x="570" y="30" width="150" height="60" rx="8" fill="var(--c1)"/><text x="645" y="57" text-anchor="middle" style="fill:#fff">Modèle</text><text x="645" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 1 : ACP + OC-SVM</text>
-<rect x="750" y="30" width="140" height="60" rx="8" fill="var(--red)"/><text x="820" y="57" text-anchor="middle" style="fill:#fff">Décision</text><text x="820" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">seuil, contours</text>
+<rect x="190" y="30" width="160" height="60" rx="8" fill="var(--c3)"/><text x="270" y="57" text-anchor="middle" style="fill:#fff">Prétraitement</text><text x="270" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 2 à 4 : médian, alignement</text>
+<rect x="380" y="30" width="160" height="60" rx="8" fill="var(--c2)"/><text x="460" y="57" text-anchor="middle" style="fill:#fff">Caractéristiques</text><text x="460" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 5 : stats, Sobel, résidu</text>
+<rect x="570" y="30" width="150" height="60" rx="8" fill="var(--c1)"/><text x="645" y="57" text-anchor="middle" style="fill:#fff">Modèle</text><text x="645" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 1 et 6 : ACP + OC-SVM</text>
+<rect x="750" y="30" width="140" height="60" rx="8" fill="var(--red)"/><text x="820" y="57" text-anchor="middle" style="fill:#fff">Décision</text><text x="820" y="76" text-anchor="middle" style="fill:#fff;font-size:11px">Ch. 4 et 6 : seuil, contours</text>
 </g>
 <g class="red flow"><path d="M160 60H190M350 60H380M540 60H570M720 60H750"/></g>
 </svg>
@@ -547,6 +565,340 @@ svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
 </div></div></div>
 </div></section>
 
+<!-- ===================== CHAPITRE 4 ===================== -->
+<section class="band ch4" id="ch4"><div class="in">
+<div class="chhead"><span class="chnum">4</span><div><h2 style="margin:0">Traitement d'images et de vidéos</h2><p class="mut" style="margin:6px 0 0">Transformer les pixels, sculpter les formes, extraire contours et régions, puis suivre ce qui bouge d'une image à l'autre.</p></div></div>
+
+<div class="concept reveal"><div class="lab">4.1 · LES TROIS FAMILLES DE TRANSFORMATIONS</div>
+<div class="two"><div>
+<h3>Ponctuelle, locale, géométrique</h3>
+<ul>
+<li><b>Ponctuelle</b> : g(x, y) = T(f(x, y)), chaque pixel est transformé seul (négatif 255 − f, gamma, étirement). Vue au chapitre 2.</li>
+<li><b>Locale (filtrage spatial)</b> : la sortie dépend d'un voisinage, par convolution avec un noyau (moyenneur 3 × 3 = 1/9 partout). Vue au chapitre 3.</li>
+<li><b>Géométrique</b> : on déplace les pixels (translation, rotation, changement d'échelle, perspective). La position d'arrivée tombe entre les pixels, donc il faut <b>interpoler</b> (plus proche voisin, bilinéaire, bicubique).</li>
+</ul>
+<div class="f">(x', y', 1)ᵀ = M · (x, y, 1)ᵀ, avec M = T · R · S</div>
+</div><div>
+<div class="proj"><ul>
+<li><b>Ponctuelle</b> : passage en niveaux de gris (<code>to_gray_resized</code>) ; pour le tapis, la normalisation locale divise chaque pixel par l'écart-type local. Le négatif et le gamma ne sont pas utilisés.</li>
+<li><b>Locale</b> : médian 3 × 3 (bouteille, noisette), flou gaussien (fond du tapis, lissage de la carte avec σ = 4), Sobel 3 × 3 (caractéristiques).</li>
+<li><b>Géométrique</b> : <code>cv2.resize</code> avec <code>INTER_AREA</code> (1024 → 256), <code>warpAffine</code> avec la rotation trouvée par recherche NCC puis affinée par ECC (<code>MOTION_EUCLIDEAN</code> : rotation + translation), et l'<b>inverse</b> de cette matrice pour replacer la carte de chaleur sur l'image d'origine. Les masques sont redimensionnés en <code>INTER_NEAREST</code>.</li>
+</ul></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">4.2 · MORPHOLOGIE MATHÉMATIQUE</div>
+<div class="two"><div>
+<h3>Érosion, dilatation, ouverture, fermeture</h3>
+<p>On promène un <b>élément structurant</b> B (ici un carré 3 × 3) sur une image binaire A.</p>
+<ul>
+<li><b>Érosion</b> A ⊖ B : le pixel reste à 1 seulement si B tient <b>entièrement</b> dans l'objet (minimum du voisinage). Elle est <b>anti-extensive</b> (A ⊖ B ⊆ A) : les objets plus petits que B disparaissent, les autres s'amincissent, les trous grandissent et les liens fins se rompent.</li>
+<li><b>Dilatation</b> A ⊕ B : le pixel passe à 1 si B touche l'objet (maximum). Elle est <b>extensive</b> : les objets grossissent, les petits trous se bouchent.</li>
+<li><b>Ouverture</b> = érosion puis dilatation : retire le bruit et les petits objets en gardant la taille des gros.</li>
+<li><b>Fermeture</b> = dilatation puis érosion : bouche les trous et recolle les objets proches.</li>
+</ul>
+<p class="mut">Une érosion de taille n s'obtient en répétant n érosions avec un élément de taille 1.</p>
+<div class="proj no"><p>Aucune opération morphologique dans le code (recherche de <code>erode</code>, <code>dilate</code>, <code>morphologyEx</code> : rien). Le masque z &gt; 3 passe directement à <code>findContours</code>. Une ouverture pourrait retirer les petites détections isolées : c'est une piste, <b>non testée</b>.</p></div>
+</div><div>
+<p style="font-size:14.5px">Cliquez sur les cases de la grille A pour dessiner, puis choisissez une opération.</p>
+<div class="ctl" id="m4_ops"></div>
+<div style="display:flex;gap:18px;flex-wrap:wrap">
+<figure style="margin:0"><div class="bgd" id="m4_in"></div><figcaption>A (entrée)</figcaption></figure>
+<figure style="margin:0"><div class="bgd" id="m4_out"></div><figcaption id="m4_cap">résultat</figcaption></figure>
+</div>
+<p id="m4_txt" style="font-size:14.5px;margin-top:10px"></p>
+<p class="mut" style="font-size:13.5px">Rouge barré : pixel retiré. Vert : pixel ajouté.</p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">4.3 · EXTRACTION DE CONTOURS</div>
+<div class="two"><div>
+<h3>Gradient, laplacien, Sobel, Canny</h3>
+<p>Un contour est une frontière où le niveau de gris change vite. Principe : <b>accentuer</b> les contours, puis <b>seuiller</b>.</p>
+<ul>
+<li><b>Gradient</b> (anisotrope) : Gh(i, j) = F(i, j) − F(i − 1, j) détecte les contours verticaux, Gv(i, j) = F(i, j) − F(i, j − 1) les horizontaux. Amplitude G = √(g₁² + g₂²). Il existe aussi des masques orientés à 8 directions.</li>
+<li><b>Laplacien</b> (isotrope) : dérivée seconde, masque [0 −1 0 ; −1 4 −1 ; 0 −1 0] (ou le 8-voisins à 8 au centre). Il produit des <b>doubles contours</b>, d'où la détection du passage par zéro.</li>
+<li><b>Sobel</b> : Gx = [−1 0 1 ; −2 0 2 ; −1 0 1], Gy sa transposée, G = √(Gx² + Gy²).</li>
+<li><b>Canny</b>, en 4 étapes : (1) lissage gaussien I * Gσ, (2) gradient de Sobel, amplitude et direction θ = arctan(Gy/Gx), (3) <b>suppression des non-maxima</b> dans la direction du gradient, (4) <b>double seuillage et hystérésis</b> (Tb &lt; Th : on garde les forts et les faibles qui leur sont reliés).</li>
+</ul>
+<div class="proj"><p>Le projet utilise <b>Sobel</b> (<code>cv2.Sobel</code>, ksize 3, <code>src/features.py</code>), mais comme <b>caractéristique</b> : l'énergie moyenne du gradient par zone, pas pour tracer des contours. Ni laplacien ni Canny dans le code.</p></div>
+</div><div>
+<div class="ctl" id="e4_modes"></div>
+<div class="ctl"><label id="e4_tl">seuil <input type="range" id="e4_t" min="5" max="200" value="30"></label><span class="out" id="e4_tv"></span></div>
+<div class="cvs"><figure><canvas id="e4_in"></canvas><figcaption>noisette fissurée</figcaption></figure><figure><canvas id="e4_out"></canvas><figcaption id="e4_cap">résultat</figcaption></figure></div>
+<p id="e4_txt" style="font-size:14.5px;margin-top:8px"></p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">4.4 · DESCRIPTEUR DE CONTOUR : CHAÎNE DE FREEMAN</div>
+<div class="two"><div>
+<h3>Coder le contour, puis mesurer la forme</h3>
+<p>On suit le contour et on code chaque pas par une direction d ∈ {0, …, 7} : 0 = (1, 0), 1 = (1, 1), 2 = (0, 1), 3 = (−1, 1), 4 = (−1, 0), 5 = (−1, −1), 6 = (0, −1), 7 = (1, −1).</p>
+<div class="f">P = Np + Ni · √2</div>
+<p>Np = nombre de codes pairs (pas droits), Ni = codes impairs (pas en diagonale). Centre de gravité = moyenne des positions cumulées ; surface par la méthode « Y cumulé » ; compacité = P² / S.</p>
+<div class="ctl"><label style="flex:1 1 100%">chaîne <input type="text" id="fr4_c" value="0,0,7,6,5,6,5,4,4,3,2,1,2,1" style="font:600 15px ui-monospace,Consolas,monospace;flex:1;min-width:0;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:38px"></label></div>
+<p id="fr4_o" style="font-size:15px"></p>
+<div class="proj"><p>Le projet mesure ses régions de défaut avec OpenCV : <code>findContours</code> (suivi de contour), <code>contourArea</code> (surface), <code>moments</code> (centroïde m10/m00, m01/m00) et <code>boundingRect</code> (boîte), dans <code>src/inference.py</code>. La chaîne de Freeman elle-même et le périmètre (<code>arcLength</code>) ne sont pas utilisés.</p></div>
+</div><div>
+<svg class="sch" id="fr4_s" viewBox="0 0 320 320" role="img" aria-label="Tracé du contour codé par la chaîne de Freeman"></svg>
+<p class="mut" style="font-size:13.5px">Exercice du cours : 14 points, Xc = 7/14, Yc = −35/14, surface 18, P = 8 + 1,4 × 6 = 16,4.</p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">4.5 · SEGMENTATION</div>
+<h3>Passer des pixels à une représentation symbolique</h3>
+<p>Trois approches : distinguer le fond et la forme (<b>seuillage</b>), détecter les <b>contours</b> (4.3), ou regrouper les pixels homogènes en <b>régions</b>.</p>
+<div class="cols">
+<div class="card"><h3>Seuil global par histogramme</h3><p><b>Extremums</b> : t au milieu de deux pics, ou au creux entre eux (histogramme bimodal). <b>Itératif</b> : t = (μ₀ + μ₁)/2, on recalcule les moyennes jusqu'à |tᵢ − tᵢ₋₁| &lt; ε. <b>Otsu</b> : t* = argmax σ²inter(t), avec σ²inter = h₀(μ₀ − μ)² + h₁(μ₁ − μ)².</p></div>
+<div class="card"><h3>K-means et Fuzzy C-means</h3><p><b>K-means</b> : minimiser J = Σᵢ Σ_{x∈Cᵢ} ‖x − μᵢ‖² en alternant affectation au centre le plus proche et mise à jour des centres. Sensible à l'initialisation. <b>FCM</b> : chaque pixel appartient à toutes les classes avec un poids wᵢⱼ ∈ [0, 1], Σⱼ wᵢⱼ = 1, flou p = 2 en pratique.</p></div>
+<div class="card"><h3>Seuil local</h3><p>Le seuil dépend de la région : variance locale, contraste local, entropie. Le seuil global échoue quand l'objet est petit, noyé dans le bruit ou peu contrasté.</p></div>
+<div class="card"><h3>Croissance de région, Split &amp; Merge</h3><p><b>Croissance</b> : on part d'un germe et on agrège les voisins semblables ; rapide et simple, mais sensible au bruit et à l'ordre de parcours. <b>Split &amp; Merge</b> : on découpe en quadtree tant que ce n'est pas homogène, puis on fusionne les régions voisines du graphe d'adjacence (RAG) ; découpage un peu « carré ».</p></div>
+</div>
+<div class="two" style="margin-top:18px"><div>
+<h3>Seuillage itératif pas à pas, sur la bouteille</h3>
+<p style="font-size:14.5px">Initialisation du cours : les quatre coins sont le fond, le reste l'objet. Chaque clic fait une itération.</p>
+<div class="ctl"><button type="button" id="it4_s">itération suivante</button><button type="button" id="it4_r">recommencer</button></div>
+<p id="it4_o" style="font-size:15px"></p>
+</div><div>
+<div class="cvs"><figure><canvas id="it4_h" class="wide"></canvas><figcaption>histogramme et seuil courant (rouge) ; Otsu en pointillé</figcaption></figure><figure><canvas id="it4_b"></canvas><figcaption>image seuillée</figcaption></figure></div>
+</div></div>
+<div class="proj"><ul>
+<li><b>Otsu</b> : <code>cv2.THRESH_OTSU</code> donne le masque de l'objet (<code>src/preprocessing.py</code>), dont le plus grand contour et le centroïde servent de point de départ à l'alignement.</li>
+<li><b>Seuil fixe</b> : la carte z &gt; 3 donne les régions de défaut.</li>
+<li><b>K-means</b> : <code>MiniBatchKMeans</code> (k = 64) existe dans <code>src/features.py</code>, mais pour construire le vocabulaire visuel des descripteurs ORB / SIFT, pas pour segmenter. Testé, non retenu.</li>
+<li>Croissance de région, Split &amp; Merge, FCM et seuil local par entropie : non utilisés. Contre l'éclairage du tapis, le projet utilise une <b>normalisation locale</b> plutôt qu'un seuil local.</li>
+</ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">4.6 · VIDÉO : MOUVEMENT ET SUIVI</div>
+<div class="two"><div>
+<h3>Ce qui change d'une image à l'autre</h3>
+<ul>
+<li><b>Différence d'images</b> : D = |I_t − I_{t−1}|, puis seuil : D &gt; T signale un mouvement.</li>
+<li><b>Flux optique</b> : on suppose que l'intensité se conserve, d'où Ix·u + Iy·v + It ≈ 0. Lucas-Kanade (fenêtre locale, points épars, KLT) ou Farnebäck (dense).</li>
+<li><b>Suivi d'objets</b> : association des détections par IoU (SORT, ByteTrack, DeepSORT avec apparence), <b>filtre de Kalman</b> (prédire puis corriger : <code>predict</code> / <code>correct</code>), Mean Shift / CamShift (rétroprojection d'histogramme), filtre particulaire.</li>
+<li><b>Vitesse</b> : v = déplacement par image × FPS × échelle.</li>
+</ul>
+</div><div>
+<div class="card"><h3>Calcul de vitesse (exercice du cours)</h3>
+<div class="ctl"><label>déplacement <input type="number" id="v4_d" value="12" step="1"> px</label><label>FPS <input type="number" id="v4_f" value="25" step="1"></label><label>échelle <input type="number" id="v4_e" value="0.02" step="0.005"> m/px</label></div>
+<p id="v4_o" style="font-size:15px"></p></div>
+<div class="proj no"><p>Le projet traite des <b>images fixes</b> : pas de vidéo, de flux optique, de Kalman ni de suivi. Le principe de la différence d'images est pourtant là : le <b>résidu |I − I_réf|</b> compare l'image à une référence saine (au lieu de l'image précédente), puis on seuille (z &gt; 3).</p></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">BILAN DU CHAPITRE 4</div>
+<div class="two"><div class="card"><h3 style="color:var(--ok)">Dans le projet</h3><ul><li>gris, redimensionnement INTER_AREA, normalisation locale</li><li>rotation et translation (warpAffine, ECC), matrice inverse, interpolation</li><li>médian, gaussien, Sobel</li><li>Otsu, seuil fixe z &gt; 3</li><li>contours, surface, centroïde, boîte</li><li>K-means (pour le sac de mots, testé)</li></ul></div>
+<div class="card"><h3 class="mut">Pas dans le projet</h3><ul><li>négatif, gamma, perspective</li><li>morphologie (érosion, dilatation…)</li><li>laplacien, Canny, chaîne de Freeman, périmètre</li><li>croissance de région, Split &amp; Merge, FCM</li><li>toute la partie vidéo</li></ul></div></div>
+</div>
+</div></section>
+
+<!-- ===================== CHAPITRE 5 ===================== -->
+<section class="band ch5" id="ch5"><div class="in">
+<div class="chhead"><span class="chnum">5</span><div><h2 style="margin:0">Caractéristiques et descripteurs d'images</h2><p class="mut" style="margin:6px 0 0">Résumer une image ou une région par un vecteur de nombres qui la distingue des autres : texture, ondelettes, points d'intérêt.</p></div></div>
+
+<div class="concept reveal"><div class="lab">5.1 · QU'EST-CE QU'UN BON DESCRIPTEUR ?</div>
+<div class="two"><div>
+<p>Un descripteur doit être <b>robuste</b> (au bruit, à l'éclairage), <b>discriminant</b> (sépare les classes), <b>efficace</b> (rapide, compact) et <b>invariant</b> (translation, rotation, échelle). On distingue les descripteurs <b>globaux</b> (toute l'image : ondelettes, Gabor), <b>locaux</b> (autour de points : Harris, SIFT) et <b>hybrides</b>.</p>
+</div><div>
+<div class="proj"><ul>
+<li><b>Invariance</b> : obtenue par l'<b>alignement</b> (rotation et translation corrigées avant de calculer), pas par le descripteur.</li>
+<li><b>Robustesse</b> : médian contre le bruit, normalisation locale contre l'éclairage du tapis.</li>
+<li><b>Discriminant</b> : mesuré par l'AUROC de chaque famille seule (ablation).</li>
+<li><b>Local</b> : une caractéristique par zone (225 zones de 32 px, 961 pour la noisette), car l'histogramme global ne sépare rien (AUROC 0,522 sur la bouteille).</li>
+<li><b>Efficace</b> : environ 0,7 s par image en inférence (mesuré sur <code>predict.py</code>).</li></ul></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">5.2 · TEXTURE : STATISTIQUES ET MATRICE DE COOCCURRENCE</div>
+<div class="two"><div>
+<h3>Premier ordre, puis paires de pixels</h3>
+<p><b>Premier ordre</b> (sur l'histogramme) : moyenne, variance, asymétrie (skewness), aplatissement (kurtosis). Ils ignorent la position des pixels.</p>
+<p><b>GLCM</b> (second ordre) : pour une distance d et une direction (0°, 45°, 90°, 135°), on compte combien de fois le niveau i est suivi du niveau j. Matrice Ng × Ng, puis normalisée (Σ P = 1).</p>
+<div class="f">Contraste = Σ (i − j)² P(i, j) · Homogénéité = Σ P / (1 + (i − j)²)</div>
+<div class="f">Entropie = −Σ P log P · Directivité = Σ P(i, i) · Énergie = Σ P²</div>
+<p class="mut">La GLCM est sensible à l'éclairage, à l'échelle et à l'orientation : il faut prétraiter.</p>
+<div class="proj"><p><b>Premier ordre, oui</b> : moyenne, écart-type et contraste de Michelson par zone (<code>zone_features</code>). Statistiques seules : AUROC 0,987 (bouteille), 0,869 (noisette). L'histogramme à 16 classes existe aussi, mais le détecteur final utilise le jeu <b>sans histogramme</b>. Skewness, kurtosis et <b>GLCM : non utilisés</b>.</p></div>
+</div><div>
+<p style="font-size:14.5px">Image 4 × 4 du cours (niveaux 1 à 4), modifiable. Distance 1.</p>
+<div class="ctl" id="g5_dir"></div>
+<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+<figure style="margin:0"><div id="g5_in" style="display:inline-grid;grid-template-columns:repeat(4,52px);gap:3px"></div><figcaption>image I</figcaption></figure>
+<figure style="margin:0"><div class="mx" id="g5_m" style="grid-template-columns:repeat(5,42px)"></div><figcaption>GLCM (comptes)</figcaption></figure>
+</div>
+<p id="g5_o" style="font-size:15px;margin-top:10px"></p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">5.3 · ONDELETTES</div>
+<div class="two"><div>
+<h3>Analyser en temps et en fréquence</h3>
+<p>Fourier dit <b>quelles</b> fréquences sont présentes, pas <b>quand</b>. Les ondelettes (Gabor, Morlet) localisent les deux : une ondelette mère ψ est dilatée (a) et translatée (b).</p>
+<div class="f">ψ_{a,b}(x) = 1/√a · ψ((x − b)/a)</div>
+<p>Familles : Haar, Daubechies, Symlets, Morlet, Meyer. <b>Haar discrète</b> : approximation a = (x₂ₖ + x₂ₖ₊₁)/2, détail d = (x₂ₖ − x₂ₖ₊₁)/2, puis on recommence sur a (multirésolution). En 2D (algorithme de Mallat), on traite les lignes puis les colonnes : <b>LL</b> (approximation), <b>HL</b>, <b>LH</b>, <b>HH</b> (détails). Caractéristiques : moyenne et écart-type de LL, écart-type des détails.</p>
+<div class="proj no"><p>Aucune ondelette ni filtre de Gabor dans le projet (pas de <code>pywt</code>). Les détails HL / LH / HH jouent un rôle proche du gradient de Sobel, qui est la caractéristique « hautes fréquences » retenue.</p></div>
+</div><div>
+<div class="card"><h3>Haar 1D (exercice du cours)</h3>
+<div class="ctl"><label style="flex:1 1 100%">x = <input type="text" id="h5_x" value="2 4 3 -1 -5 1 1 2" style="font:600 15px ui-monospace,Consolas,monospace;flex:1;min-width:0;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:38px"></label></div>
+<div id="h5_o" style="font:600 14px/1.7 ui-monospace,Consolas,monospace;overflow-x:auto"></div>
+<p class="mut" style="font-size:13.5px">Longueur en puissance de 2. Exemple : [9, 7, 3, 5] → [6, 2, 1, −1].</p></div>
+<div class="card" style="margin-top:14px"><h3>Haar 2D (exemple du cours, modifiable)</h3>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+<div id="h5_in" style="display:inline-grid;grid-template-columns:repeat(4,52px);gap:3px"></div>
+<div id="h5_2d" style="font:600 14px/1.6 ui-monospace,Consolas,monospace"></div></div></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">5.4 · POINTS D'INTÉRÊT : HARRIS ET SIFT</div>
+<div class="two"><div>
+<h3>Harris : où l'image change dans toutes les directions</h3>
+<div class="f">E(u, v) = Σ w · [I(x + u, y + v) − I(x, y)]²</div>
+<div class="f">M = Σ w [[Ix², IxIy], [IxIy, Iy²]] · R = det M − α (trace M)²</div>
+<p>α entre 0,04 et 0,06. Deux valeurs propres grandes : <b>coin</b> ; une seule : <b>contour</b> ; aucune : <b>zone plate</b>.</p>
+<div class="ctl"><label>λ₁ <input type="range" id="hr5_a" min="0" max="100" value="60"></label><label>λ₂ <input type="range" id="hr5_b" min="0" max="100" value="50"></label><label>α <input type="number" id="hr5_k" value="0.04" step="0.01" min="0.04" max="0.06"></label></div>
+<p id="hr5_o" style="font-size:15px"></p>
+</div><div>
+<h3>SIFT (Lowe, 2004) en quatre étapes</h3>
+<ol style="max-width:72ch">
+<li>Extremums dans la pyramide de <b>différences de gaussiennes</b> (DoG), en comparant chaque point à ses 26 voisins (espace et échelle).</li>
+<li>Localisation : on retire les points peu contrastés et ceux sur un contour (exemple du cours : 832 → 729 → 538).</li>
+<li><b>Orientation</b> dominante (invariance à la rotation).</li>
+<li><b>Descripteur de 128 valeurs</b> : fenêtre 16 × 16 en 4 × 4 cellules × 8 orientations.</li>
+</ol>
+<p>Invariant à l'échelle, à la rotation et en partie à l'éclairage et au point de vue. Usages : appariement, recalage, panoramas, reconnaissance, suivi, 3D.</p>
+<div class="proj"><ul>
+<li><b>SIFT et ORB</b> sont extraits, quantifiés en sac de mots visuels (K-means, 64 mots), et appariés à l'image de référence avec le <b>test de ratio de Lowe</b> (0,75) : <code>BFMatcher(...).knnMatch(k=2)</code>, distance L2 pour SIFT, Hamming pour ORB. Gain ≤ 0,005 d'AUROC : <b>non retenu</b>.</li>
+<li><b>ORB + RANSAC</b> pour le recalage (usage « alignement » du cours) : 21 % de réussite sur la bouteille, 0 % sur la noisette. Remplacé par la recherche de rotation NCC + ECC.</li>
+<li>Harris : non utilisé.</li></ul></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">BILAN DU CHAPITRE 5</div>
+<div class="two"><div class="card"><h3 style="color:var(--ok)">Dans le projet</h3><ul><li>descripteurs locaux par zone (statistiques du premier ordre : moyenne, écart-type, contraste)</li><li>histogramme par zone (testé, écarté du détecteur final)</li><li>gradient de Sobel</li><li>SIFT, ORB, ratio de Lowe, sac de mots (testés, non retenus)</li><li>propriétés : invariance par alignement, robustesse par prétraitement</li></ul></div>
+<div class="card"><h3 class="mut">Pas dans le projet</h3><ul><li>skewness, kurtosis</li><li>matrice de cooccurrence (GLCM) et ses caractéristiques</li><li>ondelettes (Haar, Daubechies…), Gabor</li><li>détecteur de Harris</li></ul></div></div>
+</div>
+</div></section>
+
+<!-- ===================== CHAPITRE 6 ===================== -->
+<section class="band ch6" id="ch6"><div class="in">
+<div class="chhead"><span class="chnum">6</span><div><h2 style="margin:0">Classification</h2><p class="mut" style="margin:6px 0 0">Comparer un vecteur de caractéristiques à une base de référence et décider : KNN, réseaux de neurones, SVM.</p></div></div>
+
+<div class="concept reveal"><div class="lab">6.1 · LA CHAÎNE DE RECONNAISSANCE</div>
+<div class="chain">
+<div style="--i:0"><b>Acquisition</b><small>capteur</small><em>projet : PNG MVTec AD</em></div>
+<div style="--i:1"><b>Prétraitement</b><small>débruiter, normaliser</small><em>projet : gris, médian, alignement</em></div>
+<div style="--i:2"><b>Caractérisation</b><small>vecteur de caractéristiques</small><em>projet : stats, Sobel, résidu</em></div>
+<div style="--i:3"><b>Comparaison</b><small>score avec la base de référence</small><em>projet : OC-SVM appris sur train/good</em></div>
+<div style="--i:4"><b>Décision</b><small>accepter ou rejeter</small><em>projet : score &gt; seuil → ANOMALIE</em></div>
+</div>
+<p>En <b>enrôlement</b>, on construit la base de référence ; en <b>identification</b>, on compare un nouvel exemple à cette base et le module de décision accepte ou rejette selon le score.</p>
+<div class="proj"><p>C'est exactement le projet : l'<b>enrôlement</b> est l'apprentissage sur les images saines (et l'image de référence médiane), la <b>comparaison</b> donne le score = −<code>decision_function</code> converti en z-score, et la <b>décision</b> compare ce score au seuil (95ᵉ centile des scores sains de validation). Une image impossible à comparer (écart-type &lt; 2 ou NCC &lt; 0,5) est <b>rejetée</b> : INVALIDE.</p></div>
+</div>
+
+<div class="concept reveal"><div class="lab">6.2 · K PLUS PROCHES VOISINS</div>
+<div class="two"><div>
+<h3>« Dis-moi qui sont tes amis… »</h3>
+<p>On classe un point d'après la classe majoritaire de ses k plus proches voisins. Pas d'apprentissage : on garde tous les exemples (coût mémoire et temps de calcul à chaque requête). Méthode non paramétrique, dont le résultat dépend de k.</p>
+<div class="f">d(x, y) = √Σ (xᵢ − yᵢ)²</div>
+<p>Une distance vérifie : d(x, x) = 0, d ≥ 0, symétrie, inégalité triangulaire.</p>
+<div class="proj no"><p>Pas de classifieur KNN. Seule une <b>recherche des 2 plus proches voisins</b> sert à apparier les descripteurs (<code>knnMatch(k=2)</code>, ratio de Lowe), dans les variantes testées et non retenues. La distance euclidienne est au cœur du noyau RBF du SVM.</p></div>
+</div><div>
+<div class="ctl" id="kn6_k"></div>
+<svg class="sch" id="kn6_s" viewBox="0 0 400 300" style="cursor:crosshair" role="img" aria-label="Nuage de points de deux classes ; cliquez pour placer le point à classer"></svg>
+<p id="kn6_o" style="font-size:15px;margin-top:8px">Cliquez dans le nuage pour placer le point à classer.</p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">6.3 · RÉSEAUX DE NEURONES</div>
+<div class="two"><div>
+<h3>Le neurone formel</h3>
+<div class="f">net = Σ wᵢ xᵢ + b · S = f(net)</div>
+<p>Avec f = signe (ou seuil), un neurone trace une <b>droite</b> : il réalise ET et OU, qui sont linéairement séparables, mais pas <b>XOR</b>. Il faut alors une couche cachée : le perceptron multicouche (exemple du cours : 3-3-2).</p>
+<div class="proj no"><p>Aucun réseau de neurones dans le projet : le sujet demande une chaîne classique (caractéristiques conçues à la main + classifieur). Les modèles profonds de l'annexe (ResNet, ViT, YOLO, U-Net, SAM, CLIP, MobileNet…) restent une perspective.</p></div>
+</div><div>
+<div class="ctl"><label>w₁ <input type="range" id="ne6_a" min="-2" max="2" step="0.5" value="1"></label><label>w₂ <input type="range" id="ne6_b" min="-2" max="2" step="0.5" value="1"></label><label>b <input type="range" id="ne6_c" min="-3" max="3" step="0.5" value="-1.5"></label></div>
+<div class="tw"><table id="ne6_t"><thead><tr><th>x₁</th><th>x₂</th><th>net</th><th>S</th><th>ET</th><th>OU</th><th>XOR</th></tr></thead><tbody></tbody></table></div>
+<p id="ne6_o" style="font-size:15px"></p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">6.4 · SVM : MARGE, DUAL, NOYAUX</div>
+<div class="two"><div>
+<h3>L'hyperplan de marge maximale</h3>
+<p>Hyperplan H = {x | wᵀx + b = 0}, f(x) = wᵀx + b. La marge vaut m = 2/‖w‖ ; la maximiser revient à :</p>
+<div class="f">min ½‖w‖²  sous  yᵢ(w·xᵢ + b) ≥ 1</div>
+<p>Par le lagrangien, on passe au <b>dual</b> :</p>
+<div class="f">max Σαᵢ − ½ ΣΣ αᵢαⱼyᵢyⱼ K(xᵢ, xⱼ)  avec  0 ≤ αᵢ ≤ C, Σαᵢyᵢ = 0</div>
+<div class="f">f(x) = Σ αᵢ* yᵢ K(xᵢ, x) + b</div>
+<p><b>KKT</b> : α = 0 hors marge (inutile), 0 &lt; α &lt; C sur la marge (<b>vecteur de support</b>), α = C mal placé (marge souple). Quand les données ne sont pas séparables, on les projette par φ (ex. XOR avec φ(x, y) = (x, y, xy)) ; le <b>noyau</b> K(x, y) = φ(x)·φ(y) évite de calculer φ : linéaire, polynomial, sigmoïde, <b>RBF exp(−‖x − y‖²/σ²)</b>.</p>
+</div><div>
+<div class="card"><h3>Exercice du cours : vérifier une solution du dual</h3>
+<p style="font-size:14.5px">x = 1, 2, 4, 5, 6 ; classes +1, +1, −1, −1, +1 ; K(x, y) = (xy + 1)², C = 100. Entrez les α (préremplis avec la proposition P3, la bonne : 7,333 = 22/3 et 4,833 = 29/6, gardés exacts tant qu'on ne les modifie pas).</p>
+<div class="ctl" id="sv6_in"></div>
+<p id="sv6_o" style="font-size:15px"></p>
+<svg class="sch" id="sv6_s" viewBox="0 0 420 110" role="img" aria-label="Axe des x avec les points et les régions de décision"></svg>
+<p class="mut" style="font-size:13.5px">Les autres propositions échouent : P1 a un α négatif, P2 ne vérifie pas Σαᵢyᵢ = 0 (somme = 1), P4 dépasse C.</p></div>
+</div></div>
+<div class="proj"><ul>
+<li>Le détecteur principal est un <b>One-Class SVM</b> à noyau <b>RBF</b> (<code>OneClassSVM(kernel="rbf", nu=0.05, gamma=…)</code>, <code>src/models.py</code>), après <code>StandardScaler</code> et ACP 95 %.</li>
+<li>Différence avec le cours : on n'a que la classe « saine », donc pas de yᵢ. La version à une classe sépare les données de l'origine dans l'espace du noyau ; ν (0,05) joue le rôle de C : c'est une borne sur la part d'exemples d'apprentissage laissés hors de la frontière (et une borne basse sur la part de vecteurs de support).</li>
+<li><b>gamma = 1/σ²</b> du noyau RBF : valeurs « scale », 0,02 et 0,5 selon la catégorie, choisies par validation croisée à 5 plis sur des défauts synthétiques.</li>
+<li><code>decision_function</code> = Σαᵢ K(xᵢ, x) − ρ, la même forme que f(x) ; score = −decision_function, donc plus grand = plus anormal.</li>
+<li>Résultats : AUROC image 0,990 (bouteille), 0,846 (noisette), 0,779 (tapis). L'<b>Isolation Forest</b> (100 arbres), proposé aussi dans l'interface, n'est pas un SVM : 0,891 / 0,905 / 0,824.</li></ul></div>
+</div>
+
+<div class="concept reveal"><div class="lab">BILAN DU CHAPITRE 6</div>
+<div class="two"><div class="card"><h3 style="color:var(--ok)">Dans le projet</h3><ul><li>chaîne enrôlement → comparaison → décision (accepter / rejeter)</li><li>SVM à noyau RBF, sous la forme One-Class SVM</li><li>gamma, ν, vecteurs de support, decision_function</li><li>distances : euclidienne (RBF, SIFT), Hamming (ORB)</li><li>recherche des 2 plus proches voisins pour l'appariement (testé)</li></ul></div>
+<div class="card"><h3 class="mut">Pas dans le projet</h3><ul><li>classifieur KNN</li><li>neurone formel, perceptron multicouche</li><li>SVM à deux classes (pas d'images défectueuses à l'apprentissage)</li><li>modèles profonds de l'annexe</li></ul></div></div>
+</div>
+</div></section>
+
+<!-- ===================== CHAPITRE 7 ===================== -->
+<section class="band ch7" id="ch7"><div class="in">
+<div class="chhead"><span class="chnum">7</span><div><h2 style="margin:0">Reconnaissance audio et vocale</h2><p class="mut" style="margin:6px 0 0">Le son comme signal 1D : échantillonnage, Fourier, spectrogramme, Mel et MFCC, puis réseaux pour l'audio.</p></div></div>
+
+<div class="concept reveal"><div class="lab">7.1 · DU SON AU SIGNAL NUMÉRIQUE</div>
+<div class="two"><div>
+<p>Tâches : reconnaissance de la parole (ASR), commande vocale, identification du locuteur, classification de sons ; aussi séparation de sources et débruitage (f(s + ε) = s). Le son est une onde de pression (20 Hz à 20 kHz audibles, 340 m/s dans l'air), captée par un microphone.</p>
+<ul>
+<li><b>Échantillonnage</b> fs = 1/T ; <b>Nyquist-Shannon</b> : fs &gt; 2·fmax, sinon <b>repliement</b> (44,1 kHz pour le CD).</li>
+<li><b>PCM</b> : échantillonnage, quantification (8, 16 ou 24 bits), codage binaire, canaux.</li>
+<li>Formats : WAV (brut), FLAC / ALAC (sans perte), MP3 / AAC / OGG (avec perte).</li>
+<li>Les signaux ont une <b>longueur variable</b> : on extrait des caractéristiques de taille fixe f : S → ℝⁿ, ou on complète par des zéros (<i>padding</i>).</li>
+</ul>
+<div class="proj no"><p>Pas d'audio dans le projet. Deux idées sont pourtant les mêmes qu'en image : le <b>repliement</b> (le projet réduit 1024 → 256 avec <code>INTER_AREA</code>, qui moyenne avant de sous-échantillonner, comme un filtre anti-repliement) et la <b>taille fixe</b> (toutes les images sont ramenées à 256 × 256, donc chaque image donne un vecteur de même longueur).</p></div>
+</div><div>
+<div class="card"><h3>Repliement</h3>
+<div class="ctl"><label>fréquence <input type="number" id="al7_f" value="3000" step="100"> Hz</label><label>fs <input type="number" id="al7_s" value="8000" step="100"> Hz</label></div>
+<p id="al7_o" style="font-size:15px"></p></div>
+<div class="card" style="margin-top:14px"><h3>Débit PCM</h3>
+<div class="ctl"><label>fs <input type="number" id="cd7_f" value="44100" step="100"> Hz</label><label>bits <input type="number" id="cd7_b" value="16"></label><label>canaux <input type="number" id="cd7_c" value="2"></label></div>
+<p id="cd7_o" style="font-size:15px"></p></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">7.2 · FOURIER, SPECTROGRAMME, MEL, MFCC</div>
+<div class="two"><div>
+<div class="f">ŝ(ν) = ∫ s(t) e^(−i2πνt) dt · S[k] = Σ s[n] e^(−j2πkn/N)</div>
+<p>La TFD donne N fréquences espacées de <b>Δf = fs/N</b> ; la FFT la calcule vite. Le <b>spectrogramme</b> (TFCT) applique la TFD sur des fenêtres glissantes, en dB : une fenêtre longue donne une bonne résolution en fréquence mais mauvaise en temps, et inversement.</p>
+<div class="f">m = 2595 · log₁₀(1 + f/700) · f = 700 · (10^(m/2595) − 1)</div>
+<p><b>MFCC</b> : FFT → banc de filtres triangulaires sur l'échelle de Mel (M = 26) → log des énergies → DCT : c_k = Σ log(E_m) cos[πk/M (m + ½)].</p>
+<div class="ctl"><label>f <input type="number" id="mel7_f" value="1000" step="50"> Hz</label><span id="mel7_o" class="out"></span></div>
+<div class="proj no"><p>Aucune transformée de Fourier, ni spectrogramme, ni MFCC dans le code. Le projet travaille dans le <b>domaine spatial</b> (statistiques, gradient, résidu par zone). Un spectrogramme étant une image, la même chaîne pourrait en principe s'y appliquer (piste non explorée).</p></div>
+</div><div>
+<div class="ctl"><label>f₁ <input type="range" id="ft7_a" min="20" max="900" step="10" value="100"></label><span class="out" id="ft7_av"></span><label>f₂ <input type="range" id="ft7_b" min="20" max="900" step="10" value="300"></label><span class="out" id="ft7_bv"></span><label>amplitude f₂ <input type="range" id="ft7_g" min="0" max="1" step="0.1" value="0.5"></label></div>
+<canvas id="ft7_t" class="wide" style="width:100%;aspect-ratio:400/120;background:var(--soft);border-radius:6px"></canvas>
+<p class="mut" style="font-size:13.5px;margin:4px 0 10px">signal s(t) = sin(2πf₁t) + a·sin(2πf₂t), fs = 2000 Hz</p>
+<canvas id="ft7_f" class="wide" style="width:100%;aspect-ratio:400/140;background:var(--soft);border-radius:6px"></canvas>
+<p class="mut" style="font-size:13.5px;margin-top:4px" id="ft7_o"></p>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">7.3 · RÉSEAUX POUR L'AUDIO</div>
+<div class="two"><div>
+<p>Entrées possibles : <b>Mel-spectrogramme</b> (image 2D), trames de la forme d'onde, ou échantillons bruts (44 000 points par seconde, longueur variable). Réseaux : RNN / LSTM / GRU, CNN 1D, MLP. Un CNN 1D sur le signal brut apprend lui-même une décomposition en fréquences (Dieleman, 2014) ; un CNN 2D traite le sonagramme comme une image (Choi, 2016 : 5 couches conv 3 × 3 + pooling, FC 1024, dropout 0,5). Pour les lots : tenseur (b, canaux, longueur) complété par des zéros, puis pooling global. Comparaison de Hershey (2016) : ResNet-50 obtient AUC 0,926, d′ 2,041, mAP 0,212.</p>
+<div class="f">o = ⌊(i + 2p − k) / s⌋ + 1</div>
+<div class="proj"><p>Le projet n'a pas de CNN, mais son <b>découpage en zones</b> suit exactement cette formule de fenêtre glissante : image i = 256, zone k = 32, pas s = 16, sans padding → (256 − 32)/16 + 1 = <b>15</b> zones par côté, soit 225. Noisette : k = 16, s = 8 → 31 par côté, 961 zones.</p></div>
+</div><div>
+<div class="card"><h3>Taille de sortie d'une convolution</h3>
+<div class="ctl"><label>i <input type="number" id="cv7_i" value="16"></label><label>k <input type="number" id="cv7_k" value="5"></label><label>p <input type="number" id="cv7_p" value="2"></label><label>s <input type="number" id="cv7_s" value="2"></label></div>
+<div class="ctl"><button type="button" id="cv7_c">exemple du cours</button><button type="button" id="cv7_z">zones du projet</button><button type="button" id="cv7_n">zones noisette</button></div>
+<p id="cv7_o" style="font-size:15px"></p></div>
+</div></div></div>
+
+<div class="concept reveal"><div class="lab">BILAN DU CHAPITRE 7</div>
+<div class="two"><div class="card"><h3 style="color:var(--ok)">Idées partagées avec le projet</h3><ul><li>anti-repliement avant sous-échantillonnage (INTER_AREA)</li><li>vecteurs de taille fixe malgré des entrées variables (redimensionnement 256 × 256)</li><li>formule de la fenêtre glissante (zones)</li><li>débruitage f(s + ε) ≈ s (filtre médian, en image)</li></ul></div>
+<div class="card"><h3 class="mut">Pas dans le projet</h3><ul><li>tout traitement audio</li><li>Fourier, TFD / FFT, spectrogramme</li><li>échelle de Mel, MFCC</li><li>RNN, LSTM, CNN 1D ou 2D</li></ul></div></div>
+</div>
+</div></section>
+
 <!-- ===================== LIENS ===================== -->
 <section class="band" id="liens"><div class="in">
 <h2>Carte complète : cours → projet</h2>
@@ -562,16 +914,20 @@ svg.sch .flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
 <div class="card" style="--cc:var(--c2)"><h3>Points et histogramme</h3><div class="f" style="font-size:13.5px">négatif : 255 − f</div><div class="f" style="font-size:13.5px">gamma : 255·(f/255)^γ</div><div class="f" style="font-size:13.5px">T(k) = round((L−1)·CDF(k))</div><div class="f" style="font-size:13.5px">C = (max−min)/(max+min)</div><div class="f" style="font-size:13.5px">max(f1 − f2, 0)</div></div>
 <div class="card" style="--cc:var(--c3)"><h3>Filtrage</h3><div class="f" style="font-size:13.5px">g = h * f + n</div><div class="f" style="font-size:13.5px">Σ h(i,j)·f(x−i, y−j)</div><div class="f" style="font-size:13.5px">médian = 5ᵉ des 9 triées</div><div class="f" style="font-size:13.5px">Σf^(Q+1) / Σf^Q</div><div class="f" style="font-size:13.5px">PSNR = 10·log₁₀(255²/MSE)</div></div>
 <div class="card" style="--cc:var(--c1)"><h3>Géométrie et décision</h3><div class="f" style="font-size:13.5px">(x', y', 1)ᵀ = M · (x, y, 1)ᵀ</div><div class="f" style="font-size:13.5px">centroïde = (m10/m00, m01/m00)</div><div class="f" style="font-size:13.5px">d_H = popcount(a XOR b)</div><div class="f" style="font-size:13.5px">z = (s − μ) / σ &gt; 3</div></div>
+<div class="card" style="--cc:var(--c4)"><h3>Images et vidéos</h3><div class="f" style="font-size:13.5px">A ⊖ B ⊆ A ⊆ A ⊕ B</div><div class="f" style="font-size:13.5px">ouverture = (A ⊖ B) ⊕ B</div><div class="f" style="font-size:13.5px">G = √(Gx² + Gy²)</div><div class="f" style="font-size:13.5px">P = Np + Ni·√2</div><div class="f" style="font-size:13.5px">t* = argmax σ²inter(t)</div><div class="f" style="font-size:13.5px">v = d × FPS × échelle</div></div>
+<div class="card" style="--cc:var(--c5)"><h3>Descripteurs</h3><div class="f" style="font-size:13.5px">Cont = Σ (i−j)²·P(i,j)</div><div class="f" style="font-size:13.5px">Énergie = Σ P(i,j)²</div><div class="f" style="font-size:13.5px">a = (x₂ₖ + x₂ₖ₊₁)/2</div><div class="f" style="font-size:13.5px">d = (x₂ₖ − x₂ₖ₊₁)/2</div><div class="f" style="font-size:13.5px">R = det M − α·(trace M)²</div><div class="f" style="font-size:13.5px">SIFT : 4×4×8 = 128</div></div>
+<div class="card" style="--cc:var(--c6)"><h3>Classification</h3><div class="f" style="font-size:13.5px">m = 2 / ‖w‖</div><div class="f" style="font-size:13.5px">min ½‖w‖², yᵢ(w·xᵢ + b) ≥ 1</div><div class="f" style="font-size:13.5px">Σ αᵢyᵢ = 0, 0 ≤ αᵢ ≤ C</div><div class="f" style="font-size:13.5px">f(x) = Σ αᵢyᵢ K(xᵢ, x) + b</div><div class="f" style="font-size:13.5px">K = exp(−‖x − y‖² / σ²)</div></div>
+<div class="card" style="--cc:var(--c7)"><h3>Audio</h3><div class="f" style="font-size:13.5px">fs &gt; 2·fmax</div><div class="f" style="font-size:13.5px">Δf = fs / N</div><div class="f" style="font-size:13.5px">m = 2595·log₁₀(1 + f/700)</div><div class="f" style="font-size:13.5px">débit = fs × bits × canaux</div><div class="f" style="font-size:13.5px">o = ⌊(i + 2p − k)/s⌋ + 1</div></div>
 </div></div></section>
 
 <section class="band" id="quiz"><div class="in">
 <h2>Vrai ou faux ?</h2>
-<p class="lead">Répondez, puis lisez l'explication. Ce sont les pièges classiques des trois chapitres.</p>
+<p class="lead">Répondez, puis lisez l'explication. Ce sont les pièges classiques des sept chapitres.</p>
 <div class="quiz" id="qz"></div>
 <p id="qz_s" class="big" style="margin-top:16px"></p>
 </div></section>
 
-<footer class="band"><div class="in"><p class="mut">Résumé des chapitres 1 à 3 (Prof. Houda Orchi), relié au projet Sujet 16 « Visual Anomaly Detection » sur MVTec AD. Les démonstrations utilisent une bouteille et une noisette MVTec AD réduites à 200 × 200 ; les chiffres du projet viennent de <code>results/02_pretraitement</code> et <code>results/06_evaluation</code>.</p></div></footer>
+<footer class="band"><div class="in"><p class="mut">Résumé des chapitres 1 à 7 (Prof. Houda Orchi), relié au projet Sujet 16 « Visual Anomaly Detection » sur MVTec AD. Les démonstrations utilisent une bouteille et une noisette MVTec AD réduites à 200 × 200 ; les chiffres du projet viennent de <code>results/02_pretraitement</code> et <code>results/06_evaluation</code>.</p></div></footer>
 
 <script>
 {
@@ -580,7 +936,7 @@ const $=id=>document.getElementById(id);
 const fr=(v,d=2)=>Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const W=200,N=W*W;
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const css=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
 
 /* apparition */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.08});
@@ -697,10 +1053,30 @@ const mk=(id,a)=>$(id).innerHTML=a.map(([l,v,r])=>`<div class="bar"><span>${l}</
 [3,'Bords (réplication, réflexion)','BORDER_REPLICATE (alignement), BORDER_REFLECT (cutpaste)','pas de cadre noir pris pour un défaut'],
 [3,'Bilatéral','testé au notebook 02-A','inutile sur le poivre et sel (17,72 dB), donc non retenu'],
 [3,'PSNR et SSIM','choix du filtre (skimage.metrics)','le médian 3×3 l\'emporte sur le bruit impulsionnel'],
-[3,'Contours et mesures de forme','findContours, contourArea, boundingRect, moments (inference.py:92-100)','boîtes et centroïdes des défauts dans l\'interface']];
-let f=0;const col={1:'var(--c1)',2:'var(--c2)',3:'var(--c3)'};
+[3,'Contours et mesures de forme','findContours, contourArea, boundingRect, moments (inference.py:92-100)','boîtes et centroïdes des défauts dans l\'interface'],
+[4,'Transformations géométriques et interpolation','warpAffine (rotation NCC + ECC euclidien), matrice inverse, INTER_AREA / LINEAR / NEAREST','carte replacée sur l\'image d\'origine'],
+[4,'Filtrage spatial (convolution)','médian 3×3, GaussianBlur, Sobel 3×3','détaillé au chapitre 3'],
+[4,'Morphologie mathématique','non utilisée','piste : ouverture du masque z > 3 (non testée)'],
+[4,'Seuillage d\'Otsu','THRESH_OTSU : masque de l\'objet (preprocessing.py)','point de départ de l\'alignement'],
+[4,'K-means','MiniBatchKMeans, k = 64 (vocabulaire visuel, pas segmentation)','sac de mots testé, non retenu'],
+[4,'Descripteurs géométriques de contour','findContours, contourArea, moments, boundingRect','surface, centroïde et boîte de chaque défaut'],
+[4,'Différence d\'images (vidéo)','résidu |I − I_réf| puis z > 3','même principe, avec une référence saine au lieu de l\'image précédente'],
+[4,'Laplacien, Canny, Freeman, vidéo','non utilisés','images fixes, contours obtenus par findContours'],
+[5,'Statistiques du premier ordre','moyenne, écart-type, contraste de Michelson par zone','seules : 0,987 (bouteille), 0,869 (noisette)'],
+[5,'Descripteurs locaux ou globaux','une caractéristique par zone','histogramme global : AUROC 0,522 sur la bouteille'],
+[5,'SIFT, ORB, appariement','sac de mots k = 64, ratio de Lowe 0,75, knnMatch k = 2','gain ≤ 0,005, non retenu'],
+[5,'Recalage par points d\'intérêt','ORB + RANSAC (notebook 02-C)','21 % (bouteille) et 0 % (noisette) de réussite, remplacé'],
+[5,'GLCM, ondelettes, Harris','non utilisés','le gradient de Sobel tient le rôle des hautes fréquences'],
+[6,'Enrôlement, comparaison, décision','apprentissage sur train/good, score z, seuil au 95ᵉ centile','NORMALE / ANOMALIE, ou INVALIDE (rejet)'],
+[6,'SVM, noyau RBF, dual','OneClassSVM(kernel="rbf", nu=0.05, gamma) (models.py)','AUROC test de 0,990 / 0,846 / 0,779'],
+[6,'C de la marge souple, vecteurs de support','ν = 0,05 : part maximale d\'exemples hors frontière','gamma choisi par validation croisée à 5 plis'],
+[6,'KNN, réseaux de neurones','non utilisés (seul knnMatch sert à l\'appariement)','le sujet demande une chaîne classique'],
+[7,'Nyquist, repliement','INTER_AREA avant la réduction 1024 → 256','même principe qu\'en audio'],
+[7,'Taille de sortie o = ⌊(i + 2p − k)/s⌋ + 1','zones de 32 px avec un pas de 16 → 15 × 15 = 225','noisette : 31 × 31 = 961'],
+[7,'Fourier, spectrogramme, Mel, MFCC','non utilisés','le projet reste dans le domaine spatial']];
+let f=0;const col={1:'var(--c1)',2:'var(--c2)',3:'var(--c3)',4:'var(--c4)',5:'var(--c5)',6:'var(--c6)',7:'var(--c7)'};
 function draw(){$('lk').tBodies[0].innerHTML=L.filter(r=>!f||r[0]===f).map(([c,a,b,d])=>`<tr><td><span class="t" style="background:${col[c]}">Ch. ${c}</span></td><td><b>${a}</b></td><td><code>${b}</code></td><td>${d}</td></tr>`).join('')}
-seg('lk_f',[[0,'Tout'],[1,'Chapitre 1'],[2,'Chapitre 2'],[3,'Chapitre 3']],0,k=>{f=k;draw()});draw()})();
+seg('lk_f',[[0,'Tout'],[1,'Ch. 1'],[2,'Ch. 2'],[3,'Ch. 3'],[4,'Ch. 4'],[5,'Ch. 5'],[6,'Ch. 6'],[7,'Ch. 7']],0,k=>{f=k;draw()});draw()})();
 
 /* Quiz */
 (()=>{const Q=[['Otsu corrige un éclairage non uniforme.',0,'Faux : Otsu choisit un seul seuil global. Contre un éclairage non uniforme, il faut un seuil adaptatif, ou une normalisation locale comme pour le tapis du projet.'],
@@ -712,7 +1088,17 @@ seg('lk_f',[[0,'Tout'],[1,'Chapitre 1'],[2,'Chapitre 2'],[3,'Chapitre 3']],0,k=>
 ['Échantillonner à fe = fmax suffit pour éviter le repliement.',0,'Faux : il faut fe ≥ 2·fmax (Nyquist). 40 cycles/mm demandent 80 échantillons/mm, soit un pas de 12,5 µm.'],
 ['Le bruit de Poisson a une espérance égale à sa variance.',1,'Vrai : E = Var = λ, il dépend donc du signal.'],
 ['L\'interpolation bicubique reste toujours entre les valeurs voisines.',0,'Faux : avec (−1, 9, 9, −1)/16, [0, 100, 100, 0] donne 112,5. C\'est un dépassement, qui crée des halos.'],
-['Le projet utilise l\'histogramme global pour décider.',0,'Faux : l\'histogramme global donne une AUROC d\'environ 0,5 (0,522 sur la bouteille). Le projet utilise des statistiques locales par zone, le Sobel et le résidu.']];
+['Le projet utilise l\'histogramme global pour décider.',0,'Faux : l\'histogramme global donne une AUROC d\'environ 0,5 (0,522 sur la bouteille). Le projet utilise des statistiques locales par zone, le Sobel et le résidu.'],
+['L\'érosion peut faire disparaître un objet.',1,'Vrai : tout objet plus petit que l\'élément structurant disparaît (elle est anti-extensive). C\'est ce qui permet à l\'ouverture de retirer le bruit.'],
+['Le laplacien est une méthode anisotrope.',0,'Faux : le laplacien est isotrope. C\'est le gradient simple qui est anisotrope : Gh voit les contours verticaux, Gv les horizontaux.'],
+['Le projet utilise Canny pour trouver les défauts.',0,'Faux : il seuille la carte d\'anomalie (z > 3) puis appelle findContours. Sobel ne sert que de caractéristique par zone.'],
+['La matrice de cooccurrence est insensible à l\'éclairage.',0,'Faux : le cours précise qu\'elle est sensible à l\'éclairage, à l\'échelle et à l\'orientation, d\'où le prétraitement.'],
+['Le descripteur SIFT compte 128 valeurs.',1,'Vrai : 4 × 4 cellules × 8 orientations = 128.'],
+['Dans un SVM, un point avec α = 0 est un vecteur de support.',0,'Faux : α = 0 veut dire que le point est hors de la marge et n\'intervient pas dans f(x). Les vecteurs de support ont α > 0.'],
+['Un seul neurone formel peut réaliser le XOR.',0,'Faux : XOR n\'est pas linéairement séparable. Il faut une couche cachée, ou une projection φ(x, y) = (x, y, xy) comme pour le SVM.'],
+['Le One-Class SVM du projet apprend sur des images défectueuses.',0,'Faux : il n\'apprend que sur des images saines. Les défauts synthétiques servent seulement à choisir les hyperparamètres.'],
+['Échantillonner à 8 kHz un son de 5 kHz le restitue correctement.',0,'Faux : fs/2 = 4 kHz < 5 kHz, il y a repliement et on entend 3 kHz.'],
+['Le projet calcule des MFCC.',0,'Faux : il n\'y a ni traitement audio ni transformée de Fourier dans le projet.']];
 const h=$('qz');let sc=0,done=0;Q.forEach(([t,a,e])=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<span>${t}</span><div class="btns"><button type="button">Vrai</button><button type="button">Faux</button></div><div class="a">${e}</div>`;
 const [bv,bf]=d.querySelectorAll('button');const ans=x=>{if(d.classList.contains('shown'))return;d.classList.add('shown',x===a?'ok':'ko');(x?bv:bf).classList.add('on');if(x===a)sc++;done++;$('qz_s').textContent=`${sc} / ${done}`};bv.onclick=()=>ans(1);bf.onclick=()=>ans(0);h.appendChild(d)})})();
 
@@ -770,6 +1156,158 @@ seg('nz_modes',[['none','aucun'],['gauss','gaussien'],['sp','poivre et sel'],['p
 seg('fl_modes',[['none','aucun'],['mean','moyenne 3×3'],['gauss','gaussien 3×3'],['median','médian 3×3'],['median5','médian 5×5'],['bil','bilatéral']],fl,k=>{fl=k;refilter()});
 $('nz_a').oninput=run;run()})();
 });
+
+/* couleur résolue (le canvas ne comprend pas light-dark) */
+const rc=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+/* ===== Ch. 4 : morphologie ===== */
+(()=>{const n=12;const A=new Uint8Array(n*n);
+const set=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)A[y*n+x]=1};
+set(1,2,6,8);A[5*n+3]=0;A[5*n+4]=0;set(7,5,8,5);set(9,4,10,6);A[1*n+10]=1;A[10*n+9]=1;
+let op='erode';
+const er=B=>{const o=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let ok=1;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){const yy=y+j,xx=x+i;if(yy<0||xx<0||yy>=n||xx>=n||!B[yy*n+xx]){ok=0;break}}o[y*n+x]=ok}return o};
+const di=B=>{const o=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let j=-1;j<=1&&!v;j++)for(let i=-1;i<=1;i++){const yy=y+j,xx=x+i;if(yy>=0&&xx>=0&&yy<n&&xx<n&&B[yy*n+xx]){v=1;break}}o[y*n+x]=v}return o};
+const OP={erode:[er,'érosion A ⊖ B','Les pixels isolés et le lien fin disparaissent, le rectangle s\'amincit et son trou grandit.'],dilate:[di,'dilatation A ⊕ B','Les objets grossissent, le trou se bouche, les deux objets se touchent.'],open:[B=>di(er(B)),'ouverture (érosion puis dilatation)','Le bruit et le lien fin sont retirés, le rectangle retrouve à peu près sa taille.'],close:[B=>er(di(B)),'fermeture (dilatation puis érosion)','Le trou est bouché et les objets proches sont recollés.']};
+function draw(){const O=OP[op][0](A);const hi=$('m4_in'),ho=$('m4_out');hi.innerHTML='';ho.innerHTML='';let ca=0,co=0;
+for(let k=0;k<n*n;k++){const s=document.createElement('span');s.setAttribute('role','button');s.tabIndex=0;s.setAttribute('aria-label',`case ${k%n},${Math.floor(k/n)} : ${A[k]}`);if(A[k]){s.className='on';ca++}
+const tg=()=>{A[k]^=1;draw()};s.onclick=tg;s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}};hi.appendChild(s);
+const t=document.createElement('span');if(O[k]){co++;t.className=A[k]?'on':'add'}else if(A[k])t.className='del';ho.appendChild(t)}
+$('m4_cap').textContent=OP[op][1];$('m4_txt').innerHTML=`${OP[op][2]} Pixels à 1 : <b>${ca}</b> → <b>${co}</b>.`}
+seg('m4_ops',[['erode','érosion'],['dilate','dilatation'],['open','ouverture'],['close','fermeture']],op,k=>{op=k;draw()});draw()})();
+
+/* ===== Ch. 4 : Freeman ===== */
+(()=>{const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+const S=[(y)=>y,(y)=>y+.5,()=>0,(y)=>-y-.5,(y)=>-y,(y)=>-y+.5,()=>0,(y)=>y-.5];
+function up(){const c=$('fr4_c').value.split(/[^0-7]+/).filter(s=>s!=='').map(Number);const o=$('fr4_o'),sv=$('fr4_s');
+if(!c.length){o.textContent='Entrez des codes entre 0 et 7.';sv.innerHTML='';return}
+let x=0,y=0,sx=0,sy=0,sf=0,np=0,ni=0;const pts=[[0,0]];
+for(const d of c){sf+=S[d](y);x+=D[d][0];y+=D[d][1];sx+=x;sy+=y;pts.push([x,y]);if(d%2)ni++;else np++}
+const K=c.length,P=np+ni*Math.SQRT2,P14=np+ni*1.4,closed=x===0&&y===0;const Sa=Math.abs(sf);
+o.innerHTML=`Np = <b>${np}</b> pas droits, Ni = <b>${ni}</b> diagonales → P = ${np} + ${ni}·√2 = <b>${fr(P,2)}</b> (avec 1,4 : ${fr(P14,1)})<br>Xc = ${sx}/${K} = <b>${fr(sx/K,2)}</b>, Yc = ${sy}/${K} = <b>${fr(sy/K,2)}</b><br>`+(closed?`surface (Y cumulé) = <b>${fr(Sa,1)}</b>, compacité P²/S = <b>${fr(P*P/Sa,2)}</b>`:`<span style="color:var(--red)">contour non fermé : il finit en (${x}, ${y}), la surface n'a pas de sens.</span>`);
+let mnx=0,mxx=0,mny=0,mxy=0;pts.forEach(([a,b])=>{mnx=Math.min(mnx,a);mxx=Math.max(mxx,a);mny=Math.min(mny,b);mxy=Math.max(mxy,b)});
+const sp=Math.max(mxx-mnx,mxy-mny,1),sc=260/sp,X=a=>30+(a-mnx)*sc,Y=b=>290-(b-mny)*sc;
+let g='';for(let a=mnx;a<=mxx;a++)g+=`<line x1="${X(a)}" y1="${Y(mny)}" x2="${X(a)}" y2="${Y(mxy)}" stroke="var(--line)"/>`;for(let b=mny;b<=mxy;b++)g+=`<line x1="${X(mnx)}" y1="${Y(b)}" x2="${X(mxx)}" y2="${Y(b)}" stroke="var(--line)"/>`;
+sv.innerHTML=g+`<polyline points="${pts.map(([a,b])=>X(a)+','+Y(b)).join(' ')}" class="red" style="stroke-linejoin:round"/>`+pts.slice(0,-1).map(([a,b],i)=>`<circle cx="${X(a)}" cy="${Y(b)}" r="${i?3:6}" fill="${i?'var(--ink)':'var(--ok)'}"/>`).join('')+`<text x="${X(0)+8}" y="${Y(0)-8}">départ</text>`}
+$('fr4_c').oninput=up;up()})();
+
+/* ===== Ch. 4 : vitesse ===== */
+(()=>{function up(){const d=+$('v4_d').value,f=+$('v4_f').value,e=+$('v4_e').value;const p=d*f,m=p*e;$('v4_o').innerHTML=`v = ${fr(d,0)} px × ${fr(f,0)} FPS = <b>${fr(p,0)} px/s</b> → × ${fr(e,3)} m/px = <b>${fr(m,2)} m/s</b> = <span class="big">${fr(m*3.6,1)} km/h</span>`}
+['v4_d','v4_f','v4_e'].forEach(i=>$(i).oninput=up);up()})();
+
+/* ===== Ch. 5 : GLCM ===== */
+(()=>{const I=[[1,4,4,3],[4,2,3,2],[1,2,1,4],[1,2,2,3]];let dir=0;const OFF={0:[0,1],45:[-1,1],90:[-1,0],135:[-1,-1]};
+const h=$('g5_in');I.forEach((r,y)=>r.forEach((v,x)=>{const s=document.createElement('input');s.type='number';s.min=1;s.max=4;s.value=v;s.style.width='52px';s.setAttribute('aria-label',`I(${y},${x})`);s.oninput=()=>{I[y][x]=clamp(Math.round(+s.value||1),1,4);up()};h.appendChild(s)}));
+function up(){const [dy,dx]=OFF[dir];const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];let T=0;
+for(let y=0;y<4;y++)for(let x=0;x<4;x++){const yy=y+dy,xx=x+dx;if(yy<0||xx<0||yy>3||xx>3)continue;M[I[y][x]-1][I[yy][xx]-1]++;T++}
+const m=$('g5_m');m.innerHTML='<span class="e">i \\ j</span>'+[1,2,3,4].map(j=>`<span class="e">${j}</span>`).join('')+M.map((r,i)=>`<span class="e">${i+1}</span>`+r.map(v=>`<span class="${v?'w':''}">${v}</span>`).join('')).join('');
+let con=0,hom=0,ent=0,dirv=0,en=0;M.forEach((r,i)=>r.forEach((v,j)=>{const p=v/T;con+=(i-j)**2*p;hom+=p/(1+(i-j)**2);if(p>0)ent-=p*Math.log(p);if(i===j)dirv+=p;en+=p*p}));
+$('g5_o').innerHTML=`${T} paires, P = comptes / ${T}<br>contraste <b>${fr(con,3)}</b> · homogénéité <b>${fr(hom,3)}</b> · entropie <b>${fr(ent,3)}</b> (ln) · directivité <b>${fr(dirv,3)}</b> · énergie <b>${fr(en,3)}</b>`}
+seg('g5_dir',[[0,'0°'],[45,'45°'],[90,'90°'],[135,'135°']],0,k=>{dir=k;up()});up()})();
+
+/* ===== Ch. 5 : Haar ===== */
+(()=>{const f2=v=>{const r=Math.round(v*1000)/1000;return(r<0?'−':'')+Math.abs(r).toLocaleString('fr-FR',{maximumFractionDigits:3})};const L=a=>'['+a.map(f2).join(', ')+']';
+const step=a=>{const A=[],D=[];for(let k=0;k<a.length/2;k++){A.push((a[2*k]+a[2*k+1])/2);D.push((a[2*k]-a[2*k+1])/2)}return[A,D]};
+function up1(){const x=$('h5_x').value.replace(/−/g,'-').split(/[\s,;]+/).filter(s=>s!=='').map(Number);const o=$('h5_o');
+if(!x.length||x.some(isNaN)||(x.length&(x.length-1))){o.innerHTML='<span style="color:var(--red)">Entrez 2, 4, 8 ou 16 nombres.</span>';return}
+let a=x,s='',lv=1,ds=[];while(a.length>1){const [A,D]=step(a);s+=`niveau ${lv} : a${lv} = ${L(A)}  d${lv} = ${L(D)}<br>`;ds.unshift(D);a=A;lv++}
+o.innerHTML=s+`<span style="color:var(--red)">coefficients : ${L([...a,...ds.flat()])}</span>`}
+$('h5_x').oninput=up1;up1();
+const I=[[3,5,6,8],[4,4,5,7],[3,2,2,3],[5,4,6,6]];const h=$('h5_in');I.forEach((r,y)=>r.forEach((v,x)=>{const s=document.createElement('input');s.type='number';s.value=v;s.style.width='52px';s.setAttribute('aria-label',`I(${y},${x})`);s.oninput=()=>{I[y][x]=+s.value||0;up2()};h.appendChild(s)}));
+function up2(){const ra=I.map(r=>step(r)[0]),rd=I.map(r=>step(r)[1]);const col=(M,c)=>[0,1].map(k=>[(M[2*k][c]+M[2*k+1][c])/2,(M[2*k][c]-M[2*k+1][c])/2]);
+const B=(M,w)=>{const o=[[0,0],[0,0]];for(let c=0;c<2;c++){const v=col(M,c);for(let k=0;k<2;k++)o[k][c]=v[k][w]}return o};
+const LL=B(ra,0),LH=B(ra,1),HL=B(rd,0),HH=B(rd,1);const t=(n,M)=>`<b>${n}</b> = [${M.map(r=>r.map(f2).join('  ')).join(' ; ')}]`;
+$('h5_2d').innerHTML=[t('LL',LL),t('HL',HL),t('LH',LH),t('HH',HH)].join('<br>')+'<br><span class="mut" style="font-family:Archivo,sans-serif;font-size:13px">lignes d\'abord (a et d), puis colonnes</span>'}
+up2()})();
+
+/* ===== Ch. 5 : Harris ===== */
+(()=>{function up(){const a=+$('hr5_a').value,b=+$('hr5_b').value,k=+$('hr5_k').value;const R=a*b-k*(a+b)**2;const big=30;let c;
+if(a>big&&b>big)c='<b style="color:var(--red)">coin</b> (R &gt; 0, grand)';else if(a>big||b>big)c='<b>contour</b> (R &lt; 0)';else c='<b class="mut">zone plate</b> (|R| petit)';
+$('hr5_o').innerHTML=`λ₁ = ${a}, λ₂ = ${b} → det = ${fr(a*b,0)}, trace = ${a+b}, R = ${fr(a*b,0)} − ${fr(k,2)} × ${fr((a+b)**2,0)} = <b>${fr(R,1)}</b> : ${c}`}
+['hr5_a','hr5_b','hr5_k'].forEach(i=>$(i).oninput=up);up()})();
+
+/* ===== Ch. 6 : KNN ===== */
+(()=>{const R=rng(11);const P=[];for(let i=0;i<14;i++)P.push([90+R()*120,80+R()*140,0]);for(let i=0;i<14;i++)P.push([210+R()*130,60+R()*150,1]);
+let k=3,q=[200,150];const cl=['var(--c1)','var(--c2)'],nm=['bleue','orange'];
+function draw(){const d=P.map(p=>[Math.hypot(p[0]-q[0],p[1]-q[1]),p]).sort((a,b)=>a[0]-b[0]);const nb=d.slice(0,k);const v=[0,0];nb.forEach(([,p])=>v[p[2]]++);const w=v[1]>v[0]?1:0;const r=nb[k-1][0];
+$('kn6_s').innerHTML=`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="none" stroke="var(--mut)" stroke-dasharray="4 4"/>`+nb.map(([,p])=>`<line x1="${q[0]}" y1="${q[1]}" x2="${p[0]}" y2="${p[1]}" stroke="var(--mut)"/>`).join('')+P.map(p=>p[2]?`<rect x="${p[0]-5}" y="${p[1]-5}" width="10" height="10" fill="${cl[1]}"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${cl[0]}"/>`).join('')+`<circle cx="${q[0]}" cy="${q[1]}" r="8" fill="${cl[w]}" stroke="var(--red)" stroke-width="3"/>`;
+$('kn6_o').innerHTML=`k = ${k} : <b>${v[0]}</b> voisin(s) bleu(s), <b>${v[1]}</b> orange(s) → classe <b style="color:${cl[w]}">${nm[w]}</b>. Le cercle passe par le ${k}ᵉ voisin.`}
+$('kn6_s').addEventListener('click',e=>{const s=$('kn6_s'),b=s.getBoundingClientRect();q=[(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];draw()});
+seg('kn6_k',[[1,'k = 1'],[3,'k = 3'],[5,'k = 5'],[7,'k = 7']],3,v=>{k=v;draw()});draw()})();
+
+/* ===== Ch. 6 : neurone ===== */
+(()=>{function up(){const a=+$('ne6_a').value,b=+$('ne6_b').value,c=+$('ne6_c').value;const X=[[0,0],[0,1],[1,0],[1,1]];const S=X.map(([x,y])=>a*x+b*y+c>=0?1:0);
+const AND=[0,0,0,1],OR=[0,1,1,1],XOR=[0,1,1,0];const eq=T=>T.every((v,i)=>v===S[i]);
+$('ne6_t').tBodies[0].innerHTML=X.map(([x,y],i)=>{const n=a*x+b*y+c;const m=T=>`<td style="color:${T[i]===S[i]?'var(--ok)':'var(--red)'}">${T[i]}</td>`;return`<tr><td>${x}</td><td>${y}</td><td>${fr(n,1)}</td><td><b>${S[i]}</b></td>${m(AND)}${m(OR)}${m(XOR)}</tr>`}).join('');
+$('ne6_o').innerHTML=`S = 1 si ${fr(a,1)}·x₁ + ${fr(b,1)}·x₂ + ${fr(c,1)} ≥ 0. Ce neurone réalise : <b>${eq(AND)?'ET':eq(OR)?'OU':'ni ET ni OU'}</b>. Essayez d'obtenir XOR : c'est impossible avec une seule droite.`}
+['ne6_a','ne6_b','ne6_c'].forEach(i=>$(i).oninput=up);up()})();
+
+/* ===== Ch. 6 : SVM dual ===== */
+(()=>{const X=[1,2,4,5,6],Y=[1,1,-1,-1,1],C=100;const al=[0,2.5,0,22/3,29/6];const K=(a,b)=>(a*b+1)**2;
+const h=$('sv6_in');X.forEach((x,i)=>{const l=document.createElement('label');l.innerHTML=`α${i+1} <small class="mut">(x=${x})</small>`;const s=document.createElement('input');s.type='number';s.step='0.001';s.value=Math.round(al[i]*1000)/1000;s.oninput=()=>{al[i]=+s.value||0;up()};l.appendChild(s);h.appendChild(l)});
+function up(){const sy=al.reduce((s,a,i)=>s+a*Y[i],0);const neg=al.some(a=>a<0),over=al.some(a=>a>C),eq=Math.abs(sy)<0.01;
+const sv=al.map((a,i)=>a>1e-9?i:-1).filter(i=>i>=0);const mg=sv.filter(i=>al[i]<C-1e-9);
+const ok=v=>v?'<b style="color:var(--ok)">oui</b>':'<b style="color:var(--red)">non</b>';
+let s=`αᵢ ≥ 0 : ${ok(!neg)} · αᵢ ≤ C : ${ok(!over)} · Σαᵢyᵢ = ${al.map((a,i)=>(Y[i]>0?'+':'−')+fr(a,3)).join(' ')} = <b>${fr(sy,3)}</b> : ${ok(eq)}`;
+const fx=x=>al.reduce((t,a,i)=>t+a*Y[i]*K(X[i],x),0);let b=NaN;
+if(!neg&&!over&&eq&&mg.length){b=Y[mg[0]]-fx(X[mg[0]]);
+const c2=al.reduce((t,a,i)=>t+a*Y[i]*X[i]*X[i],0),c1=2*al.reduce((t,a,i)=>t+a*Y[i]*X[i],0);
+s+=`<br>vecteurs de support : <b>${sv.map(i=>'x'+(i+1)+' = '+X[i]).join(', ')}</b><br>f(x) = ${fr(c2,3)}·x² ${c1<0?'−':'+'} ${fr(Math.abs(c1),3)}·x ${b<0?'−':'+'} ${fr(Math.abs(b),2)} (b tiré de f(x${mg[0]+1}) = ${Y[mg[0]]>0?'+1':'−1'})<br>`+X.map((x,i)=>`f(${x}) = ${fr(fx(x)+b,2)}`).join(' · ')}
+else s+='<br><b style="color:var(--red)">Solution invalide</b> : une condition du dual (ou de KKT) n\'est pas respectée.';
+$('sv6_o').innerHTML=s;const sx=x=>20+(x-0)*55;let g=`<line x1="10" y1="60" x2="410" y2="60" class="ink"/>`;
+if(!isNaN(b)){let prev=null,x0=0;for(let px=0;px<=7;px+=0.02){const v=fx(px)+b>=0;if(prev===null)prev=v;if(v!==prev||px>6.99){g+=`<rect x="${sx(x0)}" y="30" width="${sx(px)-sx(x0)}" height="60" fill="${prev?'var(--c1)':'var(--c2)'}" opacity=".18"/>`;x0=px;prev=v}}}
+g+=X.map((x,i)=>`<circle cx="${sx(x)}" cy="60" r="${sv.includes(i)?9:6}" fill="${Y[i]>0?'var(--c1)':'var(--c2)'}" ${sv.includes(i)?'stroke="var(--red)" stroke-width="3"':''}/><text x="${sx(x)}" y="100" text-anchor="middle">${x}</text>`).join('');
+$('sv6_s').innerHTML=g+`<text x="12" y="20" style="font-size:12px">bleu : classe +1 · orange : classe −1 · cerclé rouge : vecteur de support</text>`}
+up()})();
+
+/* ===== Ch. 7 : repliement, débit, Mel, convolution ===== */
+(()=>{function al(){const f=+$('al7_f').value,s=+$('al7_s').value;if(!(s>0)){$('al7_o').textContent='';return}const a=Math.abs(f-Math.round(f/s)*s);
+$('al7_o').innerHTML=f<s/2?`fs/2 = ${fr(s/2,0)} Hz &gt; ${fr(f,0)} Hz : <b style="color:var(--ok)">pas de repliement</b>, on retrouve ${fr(f,0)} Hz.`:`fs/2 = ${fr(s/2,0)} Hz ≤ ${fr(f,0)} Hz : <b style="color:var(--red)">repliement</b>, on entend ${fr(a,0)} Hz. Il faudrait fs &gt; ${fr(2*f,0)} Hz.`}
+['al7_f','al7_s'].forEach(i=>$(i).oninput=al);al();
+function cd(){const f=+$('cd7_f').value,b=+$('cd7_b').value,c=+$('cd7_c').value;const r=f*b*c;$('cd7_o').innerHTML=`${fr(f,0)} × ${b} × ${c} = <b>${fr(r/1e6,3)} Mbit/s</b>, soit ${fr(r*60/8/1048576,1)} Mio par minute`}
+['cd7_f','cd7_b','cd7_c'].forEach(i=>$(i).oninput=cd);cd();
+function me(){const f=+$('mel7_f').value;$('mel7_o').textContent=`→ ${fr(2595*Math.log10(1+f/700),1)} mel`}$('mel7_f').oninput=me;me();
+function cv(){const i=+$('cv7_i').value,k=+$('cv7_k').value,p=+$('cv7_p').value,s=+$('cv7_s').value;if(!(s>0)){$('cv7_o').textContent='';return}const o=Math.floor((i+2*p-k)/s)+1;
+$('cv7_o').innerHTML=`o = ⌊(${i} + 2·${p} − ${k}) / ${s}⌋ + 1 = ⌊${fr((i+2*p-k)/s,2)}⌋ + 1 = <span class="big">${o}</span>`+(p===0&&k>=16?` → ${o} × ${o} = <b>${o*o}</b> zones`:'')}
+['cv7_i','cv7_k','cv7_p','cv7_s'].forEach(i=>$(i).oninput=cv);
+const pre=(a,b,c,d)=>()=>{$('cv7_i').value=a;$('cv7_k').value=b;$('cv7_p').value=c;$('cv7_s').value=d;cv()};$('cv7_c').onclick=pre(16,5,2,2);$('cv7_z').onclick=pre(256,32,0,16);$('cv7_n').onclick=pre(256,16,0,8);cv()})();
+
+/* ===== Ch. 7 : TFD ===== */
+(()=>{const fs=2000,Nn=400;function up(){const f1=+$('ft7_a').value,f2=+$('ft7_b').value,g=+$('ft7_g').value;$('ft7_av').textContent=f1+' Hz';$('ft7_bv').textContent=f2+' Hz';
+const s=new Float64Array(Nn);for(let n=0;n<Nn;n++){const t=n/fs;s[n]=Math.sin(2*Math.PI*f1*t)+g*Math.sin(2*Math.PI*f2*t)}
+const ink=rc('--ink'),red=rc('--red'),mut=rc('--mut');
+const ct=$('ft7_t');ct.width=800;ct.height=240;let x=ct.getContext('2d');x.clearRect(0,0,800,240);x.strokeStyle=mut;x.beginPath();x.moveTo(0,120);x.lineTo(800,120);x.stroke();x.strokeStyle=ink;x.lineWidth=2;x.beginPath();
+const shown=200;for(let n=0;n<shown;n++){const px=n/(shown-1)*800,py=120-s[n]/(1+g)*100;n?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.fillStyle=mut;x.font='20px Archivo,sans-serif';x.fillText('100 ms',720,230);
+const half=Nn/2,M=new Float64Array(half);let mx=0;for(let k=0;k<half;k++){let re=0,im=0;for(let n=0;n<Nn;n++){const a=-2*Math.PI*k*n/Nn;re+=s[n]*Math.cos(a);im+=s[n]*Math.sin(a)}M[k]=Math.hypot(re,im)/Nn*2;if(M[k]>mx)mx=M[k]}
+const cf=$('ft7_f');cf.width=800;cf.height=280;x=cf.getContext('2d');x.clearRect(0,0,800,280);const bw=800/half;
+for(let k=0;k<half;k++){const hgt=M[k]/Math.max(mx,1e-9)*220;x.fillStyle=M[k]>0.2*mx?red:ink;x.fillRect(k*bw,240-hgt,Math.max(bw-0.5,1),hgt)}
+x.fillStyle=mut;x.font='20px Archivo,sans-serif';[0,250,500,750,1000].forEach(f=>{x.fillText(f+' Hz',Math.min(f/(fs/2)*800,700),270)});
+$('ft7_o').textContent=`|S[k]| pour k = 0 … N/2 : N = ${Nn}, Δf = fs/N = ${fs/Nn} Hz. Les deux pics rouges tombent à ${f1} Hz et ${f2} Hz ; au-delà de fs/2 = 1000 Hz, rien n'est représentable.`}
+['ft7_a','ft7_b','ft7_g'].forEach(i=>$(i).oninput=up);up()})();
+
+/* ===== Ch. 4 : Canny, Sobel, laplacien et seuil itératif (images réelles) ===== */
+Promise.all([gray(IMG.hazel),gray(IMG.bottle)]).then(([HZ,BT])=>{
+(()=>{let mode='sobel';show($('e4_in'),HZ);const KX=[-1,0,1,-2,0,2,-1,0,1],KY=[-1,-2,-1,0,0,0,1,2,1],KL=[0,-1,0,-1,4,-1,0,-1,0],KH=[0,0,0,-1,1,0,0,0,0],KV=[0,-1,0,0,1,0,0,0,0];
+const gs=conv(HZ,K_GAUSS,1),gx=conv(gs,KX,1),gy=conv(gs,KY,1),mag=new Float32Array(N),ang=new Uint8Array(N);
+for(let i=0;i<N;i++){mag[i]=Math.hypot(gx[i],gy[i])/4;let a=Math.atan2(gy[i],gx[i])*180/Math.PI;if(a<0)a+=180;ang[i]=a<22.5||a>=157.5?0:a<67.5?1:a<112.5?2:3}
+const nms=new Float32Array(N);for(let y=1;y<W-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,m=mag[i];const o=[[1,0],[1,1],[0,1],[-1,1]][ang[i]];const a=mag[i+o[0]+o[1]*W],b=mag[i-o[0]-o[1]*W];nms[i]=m>=a&&m>=b?m:0}
+const lap=conv(HZ,KL,1),gh=conv(HZ,KH,1),gv=conv(HZ,KV,1);
+const txt={gh:'Gh = F(i, j) − F(i − 1, j) : seuls les contours verticaux répondent.',gv:'Gv = F(i, j) − F(i, j − 1) : seuls les contours horizontaux répondent.',sobel:'Sobel |G| = √(Gx² + Gy²) puis seuil : contours épais, la texture de la coque répond aussi.',lap:'Laplacien |L| puis seuil : très sensible au bruit et aux doubles contours.',canny:'Canny : lissage, Sobel, suppression des non-maxima (contours d\'un pixel), hystérésis avec Tb = seuil/2 et Th = seuil.'};
+function up(){const t=+$('e4_t').value;$('e4_tv').textContent=mode==='canny'?`Tb = ${t/2}, Th = ${t}`:`T = ${t}`;let o=new Float32Array(N);
+if(mode==='canny'){const tl=t/2;const st=[];for(let i=0;i<N;i++)if(nms[i]>=t){o[i]=255;st.push(i)}while(st.length){const i=st.pop(),x=i%W,y=(i/W)|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const xx=x+k,yy=y+j;if(xx<0||yy<0||xx>=W||yy>=W)continue;const q=yy*W+xx;if(!o[q]&&nms[q]>=tl){o[q]=255;st.push(q)}}}}
+else{const src=mode==='sobel'?mag:mode==='lap'?lap:mode==='gh'?gh:gv;const sc=mode==='sobel'?1:mode==='lap'?1:1;for(let i=0;i<N;i++)o[i]=Math.abs(src[i])*sc>=t/(mode==='sobel'?1:3)?255:0}
+show($('e4_out'),o);$('e4_cap').textContent={gh:'gradient horizontal Gh',gv:'gradient vertical Gv',sobel:'Sobel',lap:'laplacien',canny:'Canny'}[mode];$('e4_txt').textContent=txt[mode]}
+seg('e4_modes',[['gh','Gh'],['gv','Gv'],['sobel','Sobel'],['lap','laplacien'],['canny','Canny']],mode,k=>{mode=k;up()});$('e4_t').oninput=up;up()})();
+
+(()=>{const h=hist(BT);let mu=0;for(let k=0;k<256;k++)mu+=k*h[k];mu/=N;
+let best=0,bt=0,w0=0,s0=0;for(let t=0;t<256;t++){w0+=h[t];s0+=t*h[t];const w1=N-w0;if(!w0||!w1)continue;const m0=s0/w0,m1=(mu*N-s0)/w1;const v=w0*w1*(m0-m1)**2;if(v>best){best=v;bt=t}}
+let t,hist_t,it;function init(){const c=[0,W-1,(W-1)*W,N-1];const bg=c.map(i=>BT[i]).reduce((a,b)=>a+b)/4;let s=0;for(let i=0;i<N;i++)s+=BT[i];const ob=(s-c.map(i=>BT[i]).reduce((a,b)=>a+b))/(N-4);t=(bg+ob)/2;hist_t=[[bg,ob,t]];it=0;draw()}
+function stepI(){let a=0,na=0,b=0,nb=0;for(let i=0;i<N;i++){if(BT[i]<t){a+=BT[i];na++}else{b+=BT[i];nb++}}const m0=na?a/na:0,m1=nb?b/nb:0,nt=(m0+m1)/2;it++;hist_t.push([m0,m1,nt]);const d=Math.abs(nt-t);t=nt;draw(d)}
+function draw(d){const cv=$('it4_h');cv.width=512;cv.height=300;const x=cv.getContext('2d');x.clearRect(0,0,512,300);let mx=0;for(let k=0;k<256;k++)mx=Math.max(mx,h[k]);x.fillStyle=rc('--ink');for(let k=0;k<256;k++){const hh=Math.sqrt(h[k]/mx)*270;x.fillRect(k*2,290-hh,2,hh)}
+x.strokeStyle=rc('--mut');x.setLineDash([6,6]);x.lineWidth=2;x.beginPath();x.moveTo(bt*2,0);x.lineTo(bt*2,290);x.stroke();x.setLineDash([]);x.strokeStyle=rc('--red');x.lineWidth=3;x.beginPath();x.moveTo(t*2,0);x.lineTo(t*2,290);x.stroke();
+const o=new Float32Array(N);for(let i=0;i<N;i++)o[i]=BT[i]>=t?255:0;show($('it4_b'),o);
+const last=hist_t[hist_t.length-1];$('it4_o').innerHTML=(it===0?`Initialisation : μ₀ (coins) = ${fr(last[0],1)}, μ₁ (reste) = ${fr(last[1],1)} → t₀ = <b>${fr(t,1)}</b>`:`Itération ${it} : μ₀ = ${fr(last[0],1)}, μ₁ = ${fr(last[1],1)} → t = <b>${fr(t,2)}</b>, |tᵢ − tᵢ₋₁| = ${fr(d,2)}`+(d<0.5?' &lt; ε = 0,5 : <b style="color:var(--ok)">convergé</b>':''))+`<br>Otsu sur la même image : t* = <b>${bt}</b>. Hauteurs en racine carrée pour voir les petits pics.`}
+$('it4_s').onclick=stepI;$('it4_r').onclick=init;init()})();
+});
+
 }
 </script>
 </body>
