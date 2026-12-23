@@ -4,6 +4,8 @@ Détection d'anomalies visuelles **semi-supervisée** sur le jeu **MVTec AD** (c
 les modèles n'apprennent que sur des images **saines**, puis signalent tout écart majeur à la distribution normale comme anomalie,
 et le localisent.
 
+📄 **Rapport technique complet (5 pages) : [Rapport_technique.pdf](Rapport_technique.pdf)**
+
 Cours de Vision par Ordinateur (S9). Pipeline imposé par le cahier des charges :
 
 | Phase | Réalisation | Cours |
