@@ -149,5 +149,9 @@ cells = [c for c in cells if not (c.cell_type == "markdown" and "Conclusions" in
 _f = _P(__file__).with_name("conclusions") / (_P(__file__).stem[-2:] + ".md")
 if _f.exists():
     cells.append(md(_f.read_text(encoding="utf-8")))
+# notes d'expert : tools/notes/XX.md, une note après chaque cellule de code (voir tools/notes.py)
+from pathlib import Path as _Pn
+sys.path.insert(0, str(_Pn(__file__).parent)); from notes import add_notes
+cells = add_notes(cells, _Pn(__file__).stem[-2:])
 nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3 (.venv)", "language": "python"}})
 nbf.write(nb, sys.argv[1])

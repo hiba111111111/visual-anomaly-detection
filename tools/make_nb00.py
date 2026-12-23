@@ -102,5 +102,9 @@ md("""## 5. À retenir
 
 **Limites** : défauts de moins de 1 % de l'image (AUROC de 0,67 à 0,72) ; produits naturels de forme variable ; 15 % de fausses alarmes sur bottle et hazelnut (cible 5 %, mesurée sur peu d'images) ; critère synthétique peu fiable pour hazelnut et carpet ; localisation grossière. Ce sont les limites d'une approche **classique** (caractéristiques manuelles et modèles à une classe)."""),
 ]
+# notes d'expert : tools/notes/XX.md, une note après chaque cellule de code (voir tools/notes.py)
+from pathlib import Path as _Pn
+sys.path.insert(0, str(_Pn(__file__).parent)); from notes import add_notes
+cells = add_notes(cells, _Pn(__file__).stem[-2:])
 nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3 (.venv)", "language": "python"}})
 nbf.write(nb, sys.argv[1])

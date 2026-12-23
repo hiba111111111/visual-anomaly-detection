@@ -3,6 +3,8 @@
 - `make_nbXX.py` : écrit le notebook XX (cellules de code + texte).
 - `conclusions/XX.md` : cellule de conclusion ajoutée à la fin du notebook XX (à modifier ici, pas dans le script).
 - `run_notebook.py` : exécute un ou plusieurs notebooks et enregistre leurs sorties.
+- `notes/XX.md` : notes d'expert du notebook XX, une par cellule de code (rôle de la cellule et lecture de ses résultats), séparées par des lignes `<!-- code N -->`.
+- `notes.py` : insère ces notes après chaque cellule de code. Les générateurs l'appellent ; pour mettre à jour un notebook déjà exécuté sans perdre ses sorties : `python tools\notes.py notebooks\04_apprentissage.ipynb`.
 
 Depuis la racine du projet :
 
