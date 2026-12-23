@@ -17,3 +17,6 @@ results/*log*.txt
 # Système
 Thumbs.db
 desktop.ini
+
+# Supports de présentation HTML : gardés en local, hors du dépôt
+*.html

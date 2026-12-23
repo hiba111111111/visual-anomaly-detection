@@ -126,7 +126,6 @@ Les 8 modules de `src/` :
 - **Notebooks** : générés par `tools/make_nbXX.py`, exécutés par `tools/run_notebook.py`, avec les conclusions dans `tools/conclusions/`. Le notebook 00 est la synthèse.
 - **README** : méthode, justifications et limites.
 - **Git et GitHub** : `hiba111111111/visual-anomaly-detection`.
-- **Pages HTML** : `presentation.html` (présentation), `resume_cours.html` (cours ↔ projet) et `architecture.html` (architecture et flux animés).
 
 ---
 
