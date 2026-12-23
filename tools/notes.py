@@ -3,6 +3,7 @@
 Les textes sont dans tools/notes/XX.md, découpés par des lignes « <!-- code N --> »
 (N = numéro de la cellule de code dans le notebook, à partir de 0).
 Chaque note explique le rôle de la cellule et la lecture des résultats qu'elle produit.
+À la fin du notebook : tools/notes/XX_technologies.md (technologies et modèles utilisés par ce notebook).
 
 Utilisé de deux façons :
   - par les générateurs make_nbXX.py, juste avant d'écrire le notebook ;
@@ -17,6 +18,7 @@ import nbformat as nbf
 from nbformat.v4 import new_markdown_cell
 
 TAG = "note-expert"          # étiquette des cellules de note (permet de les retirer avant de les réinsérer)
+TAG_TECH = "technologies"    # étiquette de la cellule finale « technologies et modèles utilisés »
 HERE = Path(__file__).parent
 
 
@@ -38,17 +40,47 @@ def note_cell(text: str):
     return cell
 
 
+def tech_cell(key: str):
+    """Cellule finale « technologies et modèles utilisés » (tools/notes/<key>_technologies.md), ou None."""
+    f = HERE / "notes" / f"{key}_technologies.md"
+    if not f.exists():
+        return None
+    cell = new_markdown_cell(f.read_text(encoding="utf-8").strip())
+    cell.metadata["tags"] = [TAG_TECH]
+    return cell
+
+
 def add_notes(cells: list, key: str) -> list:
-    """Retire les anciennes notes, puis insère une note après chaque cellule de code qui en a une."""
+    """Retire les anciennes notes, insère une note après chaque cellule de code qui en a une,
+    puis ajoute à la fin la cellule des technologies et modèles utilisés par le notebook."""
     notes, out, k = load_notes(key), [], 0
+    # Identifiants des cellules retirées, réutilisés pour que le diff git ne montre que les textes modifiés.
+    old_ids, n_code = {}, 0
     for c in cells:
-        if TAG in c.get("metadata", {}).get("tags", []):
+        tags = set(c.get("metadata", {}).get("tags", []))
+        if c.cell_type == "code":
+            n_code += 1
+        elif TAG in tags and "id" in c:
+            old_ids[n_code - 1] = c["id"]
+        elif TAG_TECH in tags and "id" in c:
+            old_ids["tech"] = c["id"]
+
+    def keep_id(cell, slot):
+        if slot in old_ids:
+            cell["id"] = old_ids[slot]
+        return cell
+
+    for c in cells:
+        if {TAG, TAG_TECH} & set(c.get("metadata", {}).get("tags", [])):
             continue
         out.append(c)
         if c.cell_type == "code":
             if k in notes:
-                out.append(note_cell(notes[k]))
+                out.append(keep_id(note_cell(notes[k]), k))
             k += 1
+    tech = tech_cell(key)
+    if tech is not None:
+        out.append(keep_id(tech, "tech"))
     return out
 
 
