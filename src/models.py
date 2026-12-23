@@ -27,6 +27,11 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
 
 
+# Crée le détecteur d'anomalies demandé :
+# - One-Class SVM à noyau RBF : apprend une frontière autour des données saines ;
+#   nu = part maximale d'exemples d'apprentissage laissés hors de la frontière (0,05) ;
+#   gamma = 1/σ² du noyau RBF (plus grand = frontière plus serrée et plus irrégulière).
+# - Isolation Forest : isole les points par des coupures aléatoires ; un point anormal est isolé vite.
 def make_estimator(kind: str, params: dict, seed: int = 42):
     if kind == "ocsvm":
         return OneClassSVM(kernel="rbf", nu=params.get("nu", 0.05), gamma=params.get("gamma", "scale"))
@@ -43,6 +48,7 @@ class ConstantModel:
         self.center_ = X.mean(0); return self
 
     def decision_function(self, X):
+        # Score proportionnel à la distance au centre : 0 pour la valeur habituelle, très négatif sinon.
         return -np.linalg.norm(X - self.center_, axis=1) * 100.0
 
 
@@ -51,16 +57,20 @@ def make_pipeline_(kind: str, params: dict, pca_var: float = 0.95, seed: int = 4
     steps = [VarianceThreshold(1e-10), StandardScaler()]
     if pca_var:
         steps.append(PCA(n_components=pca_var, svd_solver="full", random_state=seed))
+    # Chaîne complète : retrait des colonnes constantes -> centrage-réduction -> ACP 95 % -> détecteur.
     steps.append(make_estimator(kind, params, seed))
     return make_pipeline(*steps)
 
 
 def _raw_score(model, X: np.ndarray) -> np.ndarray:
+    # decision_function est positive à l'intérieur de la frontière (sain) :
+    # on prend son opposé pour que PLUS GRAND = PLUS ANORMAL.
     return -model.decision_function(X)
 
 
 def aggregate(zone_scores: np.ndarray, how: str = "max", topk: int = 3) -> np.ndarray:
     """Score d'image à partir des scores de zone (n_images, n_zones)."""
+    # max : l'image est aussi anormale que sa zone la plus anormale (retenu : un défaut est local).
     if how == "max":
         return zone_scores.max(1)
     if how == "topk":
@@ -89,6 +99,8 @@ class ZoneModel:
         """Z : (n_images, n_zones, d) caractéristiques des images saines d'apprentissage."""
         Z = self._X(Z)
         n, nz, d = Z.shape
+        # « position » : un modèle par zone (225 modèles), chacun apprend à quoi ressemble SA zone.
+        # « shared » : un seul modèle pour toutes les zones mélangées (au plus max_shared = 15 000 zones).
         if self.strategy == "position":
             self.models_ = [self._fit_one(Z[:, j]) for j in range(nz)]
         else:
@@ -99,6 +111,7 @@ class ZoneModel:
         return self
 
     def _fit_one(self, X):
+        # Zone toujours identique sur les images saines (ex. fond blanc) : modèle de repli.
         if np.all(X.var(0) < 1e-10):
             return ConstantModel().fit(X)
         return make_pipeline_(self.kind, self.params, self.pca_var, self.seed).fit(X)
@@ -112,6 +125,8 @@ class ZoneModel:
 
     def calibrate(self, Zval: np.ndarray) -> "ZoneModel":
         """Standardisation des scores de zone avec les images saines de validation."""
+        # z-score : (score - moyenne des scores sains) / écart-type des scores sains.
+        # Une zone saine vaut environ 0, et z > 3 est très inhabituel.
         r = self.raw(Zval)
         if self.strategy == "position":
             self.mu_, self.sd_ = r.mean(0), r.std(0) + 1e-6
@@ -156,8 +171,10 @@ class ZoneEnsemble:
     strategy: str
 
     def raw(self, Z):
+        # Moyenne des scores des 5 modèles (un par pli de validation croisée) : plus stable qu'un seul modèle.
         return np.mean([m.raw(Z) for m in self.members], axis=0)
 
+    # oof = out-of-fold : scores obtenus sur des images que le modèle n'a pas vues à l'apprentissage.
     def calibrate_from_oof(self, oof_raw: np.ndarray) -> "ZoneEnsemble":
         if self.strategy == "position":
             self.mu_, self.sd_ = oof_raw.mean(0), oof_raw.std(0) + 1e-6
@@ -201,6 +218,8 @@ class AnomalyDetector:
         comps = self._components(Zval, Gval)
         self.comp_mu_ = {k: v.mean() for k, v in comps.items()}
         self.comp_sd_ = {k: v.std() + 1e-6 for k, v in comps.items()}
+        # Seuil = centile threshold_percentile des scores d'images saines (95 dans config.yaml),
+        # soit environ 5 % de fausses alarmes visées.
         val_scores = self.score_features(Zval, Gval)[0]
         self.threshold_ = float(np.percentile(val_scores, self.threshold_percentile))
         return self
@@ -217,15 +236,18 @@ class AnomalyDetector:
         comps = {"zones": aggregate(zs, self.agg, self.topk)}
         if self.global_model is not None:
             comps["global"] = self.global_model.raw(G)
+        # Chaque composante (zones, et éventuellement global) est standardisée, puis on fait leur moyenne.
         z = [(comps[k] - self.comp_mu_[k]) / self.comp_sd_[k] for k in comps]
         return np.mean(z, axis=0), zs
 
     def predict_features(self, Z, G) -> np.ndarray:
+        # 1 = ANOMALIE si le score dépasse le seuil, 0 = NORMALE.
         return (self.score_features(Z, G)[0] > self.threshold_).astype(int)
 
     # ---------------- sauvegarde ---------------- #
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
+        # Sauvegarde du détecteur entier (modèles, prétraitement, seuil) dans un fichier .joblib compressé.
         joblib.dump(self, path, compress=3)
 
     @staticmethod

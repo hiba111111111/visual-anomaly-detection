@@ -38,12 +38,14 @@ OUT_DIR = PROJECT_ROOT / "models_app"
 def choose_config(category: str, cfg: dict) -> pd.Series:
     """Meilleure configuration Isolation Forest « shared » selon le critère synthétique du projet."""
     df = pd.read_csv(PROJECT_ROOT / cfg["paths"]["results"] / "04_apprentissage" / f"selection_zones_{category}.csv")
+    # Seuls les Isolation Forest à modèle partagé, classés par AUROC synthétique puis par temps.
     df = df[(df["modèle"] == "iforest") & (df["stratégie"] == "shared")]
     return df.sort_values(["AUROC synthétique (sélection)", "temps (s)"], ascending=[False, True]).iloc[0]
 
 
 def train_iforest(category: str, cfg: dict) -> Path:
     row = choose_config(category, cfg)
+    # Caractéristiques déjà calculées (cache) : mêmes que pour le One-Class SVM.
     feats = compute_features(category, cfg, verbose=True)
     fx = feats["fx"]
     cand = {"features": row["caractéristiques"], "cols": feature_sets(cfg, fx)[row["caractéristiques"]],
@@ -66,11 +68,14 @@ def train_iforest(category: str, cfg: dict) -> Path:
         members.append(m)
         print(f"[{category}] pli {k}/{len(folds)} entraîné")
 
+    # Ensemble des 5 modèles de pli + moyenne / écart-type des scores hors-pli (z-score des zones).
     zone_ens = ZoneEnsemble(members, "shared").calibrate_from_oof(oof)
+    # Score d'image des images saines (max ou top-k des zones), puis normalisation.
     comp_h = aggregate((oof - zone_ens.mu_) / zone_ens.sd_, how, k_top)
     mu, sd = float(comp_h.mean()), float(comp_h.std() + 1e-6)
     healthy_scores = (comp_h - mu) / sd
 
+    # Même objet détecteur que le projet : Inspector et l'interface l'utilisent sans changement.
     det = AnomalyDetector(zone_model=zone_ens, global_model=None, agg=how, topk=k_top,
                           threshold_percentile=cfg["model"]["threshold_percentile"], category=category,
                           pre=feats["pre"], fx=fx)
@@ -91,6 +96,7 @@ def train_iforest(category: str, cfg: dict) -> Path:
     path = OUT_DIR / f"{category}_iforest_detector.joblib"
     joblib.dump(det, path, compress=3)    # modèle (5 plis, avec StandardScaler + ACP) + calibration + seuil
     print(f"[{category}] seuil {det.threshold_:.3f} | AUROC test (info) {auc:.3f} | sauvegardé : {path}")
+    # Libère la mémoire avant la catégorie suivante.
     del feats, H, det
     gc.collect()
     return path

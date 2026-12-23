@@ -13,6 +13,8 @@ Trois questions, trois expériences :
 - **C.** Quelle méthode d'alignement ? → ORB + RANSAC (Ch. 1, Ch. 2) vs centroïde + recherche d'angle (Ch. 2, Ch. 3)"""),
 code("""import sys, time
 from pathlib import Path
+# Dossier racine du projet (le notebook peut être lancé depuis notebooks/ ou depuis la racine),
+# ajouté au chemin Python pour pouvoir importer le paquet src.
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd, cv2
@@ -27,6 +29,7 @@ OUT = ROOT / "results" / "02_pretraitement"; OUT.mkdir(parents=True, exist_ok=Tr
 splits = {c: get_splits(c, cfg) for c in CATS}
 # images en niveaux de gris 256x256, calculées une seule fois
 G = {c: {k: [to_gray_resized(load_image(x.path), S) for x in v] for k, v in splits[c].items()} for c in CATS}
+# Étiquettes du test : 0 = sain, 1 = défaut.
 Y = {c: np.array([x.label for x in splits[c]["test"]]) for c in CATS}
 print({c: {k: len(v) for k, v in G[c].items()} for c in CATS})
 print("Configuration :", cfg["preprocessing"])"""),
@@ -39,21 +42,26 @@ On part d'images saines (validation), on ajoute un bruit **connu**, on filtre, e
 
 PSNR = 10·log10(255²/MSE) (dB, plus grand = mieux) ; SSIM ∈ [0, 1] (1 = identique)."""),
 code("""rng = np.random.default_rng(0)
+# Bruit poivre et sel : p/2 des pixels mis à 0 (noir), p/2 à 255 (blanc).
 def salt_pepper(img, p=0.05):
     out = img.copy(); r = rng.random(img.shape)
     out[r < p / 2] = 0; out[r > 1 - p / 2] = 255; return out
+# Bruit gaussien additif d'écart-type sigma, puis retour à [0, 255].
 def gaussian_noise(img, sigma=15):
     return np.clip(img.astype(np.float32) + rng.normal(0, sigma, img.shape), 0, 255).astype(np.uint8)
 NOISES = {"poivre et sel 5 %": salt_pepper, "gaussien σ=15": gaussian_noise, "sans bruit": lambda x: x}
+# Filtres comparés : (méthode de src.preprocessing.denoise, taille du noyau).
 FILTERS = {"aucun": ("none", 1), "moyenneur 3×3": ("mean", 3), "gaussien 3×3": ("gaussian", 3),
            "médian 3×3": ("median", 3), "médian 5×5": ("median", 5), "bilatéral": ("bilateral", 3)}
 rows = []
 for c in CATS:
+    # 15 images saines propres par catégorie : bruitées, filtrées, puis comparées à l'original.
     clean_imgs = G[c]["val"][:15]
     for nname, nf in NOISES.items():
         noisy = [nf(im) for im in clean_imgs]
         for fname, (m, k) in FILTERS.items():
             den = [denoise(n, m, k) for n in noisy]
+            # PSNR fixé à 99 quand les deux images sont identiques (erreur nulle : PSNR infini).
             rows.append({"catégorie": c, "bruit": nname, "filtre": fname,
                          "PSNR": np.mean([psnr(a, b, data_range=255) if not np.array_equal(a, b) else 99 for a, b in zip(clean_imgs, den)]),
                          "SSIM": np.mean([ssim(a, b, data_range=255) for a, b in zip(clean_imgs, den)])})
@@ -61,6 +69,7 @@ df_f = pd.DataFrame(rows)
 tab = df_f.groupby(["bruit", "filtre"])[["PSNR", "SSIM"]].mean().round(3).unstack(0)
 tab = tab.reindex(list(FILTERS)); tab.to_csv(OUT / "A_filtres_psnr_ssim.csv"); tab"""),
 code("""c = "hazelnut"; im = G[c]["val"][0]; sp = salt_pepper(im)
+# Zoom sur un carré de 100 x 100 pixels pour bien voir l'effet de chaque filtre.
 crop = (slice(70, 170), slice(70, 170))
 fig, axes = plt.subplots(1, 6, figsize=(18, 3.4))
 show = [("original", im), ("poivre et sel", sp)] + [(f, denoise(sp, *FILTERS[f])) for f in ["moyenneur 3×3", "gaussien 3×3", "médian 3×3", "bilatéral"]]
@@ -74,13 +83,16 @@ Rappel du notebook 01 : le fond des images de **test** est plus clair que celui 
 - **rapport de décalage** = distance moyenne *test sain* / distance moyenne *validation* → **idéalement ≈ 1** (pas de décalage d'acquisition) ;
 - **AUROC histogramme global** : ne doit plus être *inversée* (< 0,5)."""),
 code("""NORMS = ["none", "equalize", "clahe", "zscore", "minmax"]
+# Histogramme normalisé à 64 intervalles.
 def h64(im):
     v = cv2.calcHist([im], [0], None, [64], [0, 256]).ravel(); return (v / v.sum()).astype(np.float32)
 rows = []
 for c in CATS:
+    # Filtre médian d'abord, puis chaque normalisation sur toutes les images.
     med = {k: [denoise(im, "median", 3) for im in v] for k, v in G[c].items()}
     for nm in NORMS:
         N = {k: [normalize_photometric(im, nm) for im in v] for k, v in med.items()}
+        # Référence = histogramme moyen de l'apprentissage ; distance de chaque image à cette référence.
         ref = np.mean([h64(im) for im in N["train"]], 0).astype(np.float32)
         d = lambda L: np.array([cv2.compareHist(ref, h64(im), cv2.HISTCMP_BHATTACHARYYA) for im in L])
         dv, dt = d(N["val"]), d(N["test"])
@@ -92,11 +104,13 @@ df_n = pd.DataFrame(rows).set_index(["catégorie", "normalisation"]).round(3)
 df_n.to_csv(OUT / "B_normalisation.csv"); df_n"""),
 code("""fig, axes = plt.subplots(1, len(CATS), figsize=(5 * len(CATS), 3.4))
 for ax, c in zip(axes, CATS):
+    # Rapport test sain / validation pour chaque normalisation (1 = aucun décalage).
     sub = df_n.loc[c]
     ax.bar(sub.index, sub["rapport décalage (≈1 idéal)"], color=["tab:gray", "tab:blue", "tab:orange", "tab:green", "tab:purple"])
     ax.axhline(1, color="k", ls="--"); ax.set_title(f"{c} — décalage test sain / validation"); ax.tick_params(axis="x", rotation=30)
 plt.tight_layout(); plt.savefig(OUT / "B_normalisation.png", dpi=120); plt.show()"""),
 code("""c = "hazelnut"
+# Une image d'apprentissage et une image saine de test, normalisées de chaque façon.
 tr = denoise(G[c]["train"][0], "median", 3); te = denoise(G[c]["test"][np.where(Y[c] == 0)[0][0]], "median", 3)
 fig, axes = plt.subplots(2, len(NORMS), figsize=(3.2 * len(NORMS), 6.2))
 for j, nm in enumerate(NORMS):
@@ -113,18 +127,23 @@ Méthodes comparées (référence = médiane des images d'apprentissage alignée
 
 Mesures : NCC moyenne avec la référence (validation et test sain), taux de recours à chaque méthode, écart-type pixel à pixel des images alignées (plus il est faible, plus l'alignement est bon)."""),
 code("""NORM = "minmax"   # retenu à l'expérience B (voir conclusions)
+# Prétraitement commun avant l'alignement : médian 3x3 puis normalisation.
 def base(im): return normalize_photometric(denoise(im, "median", 3), NORM)
 METHODS = ["none", "orb", "rotsearch", "orb+rotsearch"]
+# Seuls les objets sont alignés (le tapis est une texture).
 OBJ = [c for c in CATS if c not in cfg["preprocessing"]["no_align_categories"]]
 rows, aligned_store, refs = [], {}, {}
 for c in OBJ:
     tr = [base(im) for im in G[c]["train"]]; va = [base(im) for im in G[c]["val"]]
     tg = [base(im) for im, y in zip(G[c]["test"], Y[c]) if y == 0]
     for m in METHODS:
+        # fit : construit l'image de référence (médiane des images d'apprentissage alignées).
         t0 = time.time(); al = Aligner(method=m); al.fit(tr); t_fit = time.time() - t0
         t0 = time.time(); res_v = [al.transform(im) for im in va]; t_one = (time.time() - t0) / len(va)
         res_t = [al.transform(im) for im in tg]
+        # Images de validation alignées : un faible écart-type pixel à pixel = bon alignement.
         stack = np.stack([r[0] for r in res_v]).astype(np.float32)
+        # Part des images où chaque méthode a réellement servi (ORB peut échouer et passer la main).
         used = pd.Series([r[1].method for r in res_v + res_t]).value_counts(normalize=True)
         rows.append({"catégorie": c, "méthode": m, "NCC val": np.mean([r[1].ncc for r in res_v]),
                      "NCC test sain": np.mean([r[1].ncc for r in res_t]), "écart-type moyen (val)": stack.std(0).mean(),
@@ -136,6 +155,7 @@ df_a.to_csv(OUT / "C_alignement.csv"); df_a"""),
 code("""for c in OBJ:
     fig, axes = plt.subplots(3, len(METHODS), figsize=(3.3 * len(METHODS), 10))
     for j, m in enumerate(METHODS):
+        # Ligne 1 : référence ; ligne 2 : moyenne des images alignées ; ligne 3 : écart-type.
         st = aligned_store[(c, m)]
         axes[0, j].imshow(refs[(c, m)], cmap="gray"); axes[0, j].set_title(f"{m}\\nréférence")
         axes[1, j].imshow(st.mean(0), cmap="gray"); axes[1, j].set_title("moyenne (validation)")
@@ -146,11 +166,13 @@ code("""for c in OBJ:
 md("""## D. Chaîne complète sur des exemples de test (avec masque recalé)
 On applique la configuration retenue (`Preprocessor`), y compris au **masque vérité terrain**, qui doit subir exactement la même transformation géométrique (interpolation *plus proche voisin* pour rester binaire, Ch. 2)."""),
 code("""def overlay(gray, mask):
+    # Contour du masque tracé en rouge sur l'image en gris.
     rgb = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
     cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(rgb, cnts, -1, (255, 0, 0), 2); return rgb
 pre = {}
 for c in CATS:
+    # Préprocesseur avec les réglages de config.yaml, ajusté sur les images d'apprentissage.
     p = Preprocessor.from_config(cfg, c)   # configuration retenue (config.yaml)
     p.fit([load_image(x.path) for x in splits[c]["train"]]); pre[c] = p
     test = splits[c]["test"]; picks = [x for x in test if x.label][::max(1, sum(Y[c]) // 4)][:4]
@@ -158,6 +180,7 @@ for c in CATS:
     axes[0, 0].text(0.5, 0.5, c + " : haut = brut, bas = prétraité + masque recalé", ha="center", va="center", fontsize=9, wrap=True)
     axes[1, 0].imshow(p.reference, cmap="gray"); axes[1, 0].set_title("image de référence")
     for j, x in enumerate(picks, 1):
+        # Même transformation géométrique pour l'image et pour son masque vérité terrain.
         raw = load_image(x.path); out, m, info = p.transform_with_mask(raw, load_mask(x))
         axes[0, j].imshow(cv2.cvtColor(cv2.resize(raw, (S, S)), cv2.COLOR_BGR2RGB)); axes[0, j].set_title(f"brut : {x.defect}")
         axes[1, j].imshow(overlay(out, m)); axes[1, j].set_title(f"{info.method}, {info.angle:.0f}°, NCC {info.ncc:.2f}", fontsize=9)

@@ -33,14 +33,19 @@ from src.models import AnomalyDetector
 # --------------------------------------------------------------------------- #
 
 def recall_at_fpr(y, s, fpr_target: float) -> float:
+    # Rappel (part des défauts détectés) quand on accepte un taux de fausses alarmes donné,
+    # lu sur la courbe ROC par interpolation.
     fpr, tpr, _ = roc_curve(y, s)
     return float(np.interp(fpr_target, fpr, tpr))
 
 
 def image_metrics(y: np.ndarray, s: np.ndarray, threshold: float) -> dict:
+    # Décision au seuil du détecteur, puis matrice de confusion :
+    # VP = défaut détecté, FN = défaut manqué, FP = pièce saine rejetée à tort, VN = pièce saine acceptée.
     pred = (s > threshold).astype(int)
     tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
     p, r, f1, _ = precision_recall_fscore_support(y, pred, average="binary", zero_division=0)
+    # AUROC et AP ne dépendent pas du seuil ; précision, rappel, F1 et exactitude en dépendent.
     return {"AUROC": roc_auc_score(y, s), "AP": average_precision_score(y, s),
             "précision": p, "rappel": r, "F1": f1, "exactitude": (tp + tn) / len(y),
             "VP": int(tp), "FP": int(fp), "VN": int(tn), "FN": int(fn),
@@ -50,6 +55,7 @@ def image_metrics(y: np.ndarray, s: np.ndarray, threshold: float) -> dict:
 
 
 def per_defect_auroc(y: np.ndarray, s: np.ndarray, defects: np.ndarray) -> dict:
+    # Pour chaque type de défaut : AUROC entre les images saines et les images de ce type seulement.
     good = defects == "good"
     return {d: roc_auc_score(np.r_[np.zeros(good.sum()), np.ones((defects == d).sum())],
                              np.r_[s[good], s[defects == d]])
@@ -61,6 +67,7 @@ def pixel_maps(det: AnomalyDetector, zone_scores: np.ndarray, sigma: float = 4) 
     fx, size = det.fx, det.pre.size
     out = []
     for z in zone_scores:
+        # Même carte de chaleur qu'à l'inférence, mais dans l'espace aligné 256 x 256 (comme les masques).
         m = zones_to_pixels(z, size, fx.zone, fx.stride)
         out.append(cv2.GaussianBlur(m, (0, 0), sigma) if sigma else m)
     return np.stack(out)
@@ -69,6 +76,7 @@ def pixel_maps(det: AnomalyDetector, zone_scores: np.ndarray, sigma: float = 4) 
 def pixel_metrics(maps: np.ndarray, masks: np.ndarray, labels: np.ndarray, z_threshold: float = 3.0,
                   max_pixels: int = 3_000_000, seed: int = 0) -> dict:
     """AUROC pixel (toutes les images de test) + IoU moyen sur les images défectueuses."""
+    # AUROC pixel : chaque pixel de test est un exemple (score de la carte contre masque 0/1).
     flat_s, flat_m = maps.ravel(), masks.ravel().astype(int)
     if flat_s.size > max_pixels:                      # sous-échantillonnage uniforme (mémoire)
         idx = np.random.default_rng(seed).choice(flat_s.size, max_pixels, replace=False)
@@ -76,6 +84,7 @@ def pixel_metrics(maps: np.ndarray, masks: np.ndarray, labels: np.ndarray, z_thr
     ious = []
     for mp, mk, y in zip(maps, masks, labels):
         if y == 1 and mk.any():
+            # IoU = intersection / union entre la région prédite (z > 3) et le vrai défaut.
             pred = mp > z_threshold
             inter, union = np.logical_and(pred, mk > 0).sum(), np.logical_or(pred, mk > 0).sum()
             ious.append(inter / union if union else 0.0)
@@ -89,6 +98,7 @@ def evaluate_detector(category: str, cfg: dict, det: AnomalyDetector | None = No
     det = det or AnomalyDetector.load(PROJECT_ROOT / cfg["paths"]["models"] / f"{category}_detector.joblib")
     f = compute_features(category, cfg, verbose=False)
     te = f["test"]
+    # Scores du test, calculés une seule fois avec le détecteur final.
     s, zs = det.score_features(te["zones"], te["global"])
     y = te["labels"]
     maps = pixel_maps(det, zs, cfg["inference"].get("heatmap_sigma", 4))
@@ -106,6 +116,7 @@ def evaluate_detector(category: str, cfg: dict, det: AnomalyDetector | None = No
 def _fixed_model_cfg(cfg: dict, det: AnomalyDetector) -> dict:
     """Grille réduite à la configuration du détecteur final (modèle, stratégie, famille)."""
     c = copy.deepcopy(cfg)
+    # On relit la configuration retenue dans la fiche du détecteur, pour la figer dans l'ablation.
     zone_desc = det.info["zone"]                       # ex. "toutes | shared | ocsvm(nu=0.05, gamma=0.5)"
     fs, strategy, model = [x.strip() for x in zone_desc.split("|")]
     kind, params = model.split("(", 1)
@@ -126,6 +137,7 @@ def _fixed_model_cfg(cfg: dict, det: AnomalyDetector) -> dict:
 def ablation_variants(cfg: dict, category: str) -> dict[str, callable]:
     """Variantes : chacune modifie UNE chose dans une copie de la configuration."""
     is_texture = category in cfg["preprocessing"].get("no_align_categories", [])
+    # Chaque variante est une fonction qui modifie une copie de la configuration.
     V = {"complet (référence)": lambda c: c}
 
     def no_median(c):
@@ -165,11 +177,13 @@ def run_ablation(category: str, cfg: dict, verbose: bool = True) -> pd.DataFrame
     fs_name = list(base["model"]["zone_feature_sets"])[0]
     jobs = [(name, fn(copy.deepcopy(base))) for name, fn in ablation_variants(cfg, category).items()]
     fx = compute_features(category, cfg, verbose=False)["fx"]
+    # Variantes « famille seule » : une seule famille de caractéristiques à la fois.
     for name, fams in family_variants(cfg, fx).items():
         c = copy.deepcopy(base); c["model"]["zone_feature_sets"] = {name: fams}; jobs.append((name, c))
     rows = []
     for name, c in jobs:
         t0 = time.time()
+        # Réentraînement complet avec le même protocole, puis mesure sur le test.
         r = run_selection(category, c, verbose=False)
         d = r["detector"]; te = r["feats"]["test"]
         s = d.score_features(te["zones"], te["global"])[0]

@@ -18,6 +18,8 @@ Modules `src/models.py`, `src/training.py`, `src/synthetic.py`, script `train.py
 4. Le **test** (vrais défauts) ne sert qu'au compte rendu."""),
 code("""import sys
 from pathlib import Path
+# Dossier racine du projet (le notebook peut être lancé depuis notebooks/ ou depuis la racine),
+# ajouté au chemin Python pour pouvoir importer le paquet src.
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd
@@ -30,10 +32,12 @@ from src.training import healthy_and_synthetic
 
 cfg = load_config(ROOT / "config.yaml"); CATS = cfg["data"]["categories"]
 RES = ROOT / "results" / "04_apprentissage"; RES.mkdir(parents=True, exist_ok=True)
+# Caractéristiques (cache), détecteurs entraînés par train.py et tableaux de sélection enregistrés.
 F = {c: compute_features(c, cfg, verbose=False) for c in CATS}
 DET = {c: AnomalyDetector.load(ROOT / "models" / f"{c}_detector.joblib") for c in CATS}
 Z = {c: pd.read_csv(RES / f"selection_zones_{c}.csv") for c in CATS}
 GL = {c: pd.read_csv(RES / f"selection_global_{c}.csv") for c in CATS}
+# Images avec défauts synthétiques, recréées à l'identique (graine aléatoire fixe).
 SYN = {c: healthy_and_synthetic(F[c], c, cfg)["S"] for c in CATS}
 for c in CATS:
     i = DET[c].info
@@ -42,12 +46,14 @@ for c in CATS:
 md("## 1. Anomalies synthétiques (1 à 5 % de l'image) utilisées pour la sélection"),
 code("""fig, axes = plt.subplots(len(CATS), 8, figsize=(20, 2.8 * len(CATS)))
 for r, c in enumerate(CATS):
+    # Surface de chaque défaut synthétique en % de l'image ; 8 exemples par catégorie.
     s = SYN[c]; area = s["masks"].reshape(len(s["masks"]), -1).mean(1) * 100
     for j in range(8):
         ax = axes[r, j]; ax.imshow(s["images"][j], cmap="gray", vmin=0, vmax=255)
         ax.contour(s["masks"][j], levels=[0.5], colors="red", linewidths=1)
         ax.set_title(f"{c} — {s['kinds'][j]} ({area[j]:.1f} %)", fontsize=8); ax.axis("off")
 plt.tight_layout(); plt.savefig(RES / "anomalies_synthetiques.png", dpi=110); plt.show()
+# Statistiques des surfaces des défauts synthétiques.
 pd.DataFrame({c: pd.Series(SYN[c]["masks"].reshape(len(SYN[c]["masks"]), -1).mean(1) * 100).describe()[["count", "min", "50%", "max"]]
               for c in CATS}).round(2).rename(index={"count": "nb défauts", "min": "surface min %", "50%": "surface médiane %", "max": "surface max %"})"""),
 
@@ -58,6 +64,8 @@ Pour être fiable, le critère doit (a) **s'étaler** entre les configurations, 
 code("""rows = []
 v1 = {"bottle": (0.966, 0.94), "hazelnut": (0.545, 0.20), "carpet": (0.589, 0.21)}   # mesures de la v1 (notebook 04 v1, diagnostic)
 for c in CATS:
+    # Étendue du critère sur toutes les configurations, localisation du défaut synthétique,
+    # et corrélation de Spearman entre le critère et l'AUROC test (pour information).
     d = Z[c]; s = d["AUROC synthétique (sélection)"]
     rows.append({"catégorie": c,
                  "v1 : meilleur critère": v1[c][0], "v1 : zone max sur défaut": f"{v1[c][1]:.0%}",
@@ -68,6 +76,7 @@ crit = pd.DataFrame(rows).set_index("catégorie"); crit.to_csv(RES / "fiabilite_
 code("""fig, axes = plt.subplots(1, len(CATS), figsize=(5.5 * len(CATS), 4.5))
 for ax, c in zip(axes, CATS):
     d = Z[c]
+    # Un point par configuration : critère (axe x) contre AUROC test (axe y) ; étoile = configuration retenue.
     for (strat, mod), g in d.groupby(["stratégie", "modèle"]):
         ax.scatter(g["AUROC synthétique (sélection)"], g["AUROC test (rapport)"], label=f"{strat} / {mod}", alpha=0.7, s=25)
     b = d.loc[d["AUROC synthétique (sélection)"].idxmax()]
@@ -76,6 +85,7 @@ for ax, c in zip(axes, CATS):
     ax.plot([0.4, 1], [0.4, 1], "k:", lw=0.8); ax.legend(fontsize=7)
 plt.tight_layout(); plt.savefig(RES / "synthetique_vs_test.png", dpi=110); plt.show()"""),
 code("""for c in CATS:
+    # 8 meilleures configurations selon le critère synthétique.
     t = Z[c].sort_values("AUROC synthétique (sélection)", ascending=False).head(8)
     cols = ["caractéristiques", "stratégie", "modèle", "paramètres", "agrégation", "AUROC synthétique (sélection)",
             "zone max sur le défaut synth.", "AUROC test (rapport)", "temps (s)"]
@@ -88,12 +98,14 @@ code("""def pick(d):
 rows = []
 for c in CATS:
     d = Z[c]
+    # Pour chaque valeur (ex. ocsvm / iforest) : meilleure configuration selon le critère, puis son AUROC test.
     for col in ["modèle", "stratégie", "caractéristiques"]:
         for v, g in d.groupby(col):
             b = pick(g)
             rows.append({"catégorie": c, "comparaison": col, "valeur": v, "AUROC test": b["AUROC test (rapport)"]})
     for v, g in GL[c].groupby("modèle"):
         rows.append({"catégorie": c, "comparaison": "global ORB/SIFT seul", "valeur": v, "AUROC test": pick(g)["AUROC test (rapport)"]})
+    # Zones seules, ou zones + score global ORB / SIFT.
     for k, v in DET[c].info["combinaisons"].items():
         rows.append({"catégorie": c, "comparaison": "combinaison", "valeur": k, "AUROC test": v["test"]})
 cmp_ = pd.DataFrame(rows); cmp_.to_csv(RES / "comparaisons.csv", index=False)
@@ -105,11 +117,13 @@ code("""rows, v1 = [], {"bottle": ("4/20", "61/63", 0.959), "hazelnut": ("6/40",
 fig, axes = plt.subplots(1, len(CATS), figsize=(5.5 * len(CATS), 4))
 for ax, c in zip(axes, CATS):
     det, f = DET[c], F[c]
+    # Scores du test avec le détecteur final, puis histogrammes sain / défaut et seuil.
     s_te = det.score_features(f["test"]["zones"], f["test"]["global"])[0]; y = f["test"]["labels"]
     bins = np.linspace(np.percentile(s_te, 1), np.percentile(s_te, 99), 35)
     ax.hist(s_te[y == 0], bins, alpha=0.55, color="tab:green", label="test sain", density=True)
     ax.hist(s_te[y == 1], bins, alpha=0.55, color="tab:red", label="test défaut", density=True)
     ax.axvline(det.threshold_, color="k", lw=2, label="seuil (95e centile hors-pli sain)"); ax.set_title(c); ax.legend(fontsize=8)
+    # Décision au seuil, matrice de confusion, précision, rappel et F1.
     pred = (s_te > det.threshold_).astype(int)
     tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
     p, r, f1, _ = precision_recall_fscore_support(y, pred, average="binary", zero_division=0)
@@ -120,6 +134,7 @@ for ax, c in zip(axes, CATS):
 plt.tight_layout(); plt.savefig(RES / "distribution_scores.png", dpi=110); plt.show()
 res = pd.DataFrame(rows).set_index("catégorie"); res.to_csv(RES / "detecteur_retenu.csv"); res.T"""),
 code("""base = pd.read_csv(ROOT / "results" / "03_caracteristiques" / "auroc_sans_modele.csv", index_col=[0, 1])
+# Comparaison : base sans modèle (notebook 03), détecteur retenu, meilleure configuration de la grille.
 summary = pd.DataFrame({
     "sans modèle (meilleure famille, choisie a posteriori sur le test)": base.max(),
     "détecteur retenu v2 (choisi sans vrai défaut)": pd.Series({c: DET[c].info["AUROC test"] for c in CATS}),

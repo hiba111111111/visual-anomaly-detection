@@ -23,22 +23,31 @@ import numpy as np
 
 def to_gray_resized(img: np.ndarray, size: int = 256) -> np.ndarray:
     """BGR/gris -> gris uint8 size x size (INTER_AREA : moyenne locale = filtre anti-repliement)."""
+    # Image couleur (3 dimensions : hauteur, largeur, canaux BGR) -> un seul canal de gris.
     if img.ndim == 3:
         img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    # INTER_AREA moyenne les pixels regroupés lors de la réduction (1024 -> 256) :
+    # c'est un filtre anti-repliement, qui évite le moiré (Nyquist, Ch. 2).
     return cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
 
 
 def denoise(img: np.ndarray, method: str = "median", ksize: int = 3) -> np.ndarray:
     """Filtres de lissage du Ch. 3."""
+    # Pas de débruitage demandé (cas du tapis) : on rend l'image telle quelle.
     if method in (None, "none") or ksize <= 1:
         return img
     if method == "median":
+        # médian : remplace chaque pixel par la valeur médiane de son voisinage ksize x ksize
+        # (efface le bruit poivre et sel sans flouter les contours ; filtre retenu au notebook 02-A).
         return cv2.medianBlur(img, ksize)
     if method == "mean":
+        # moyenneur : moyenne du voisinage (étale le bruit et floute les contours).
         return cv2.blur(img, (ksize, ksize))
     if method == "gaussian":
+        # gaussien : moyenne pondérée, le centre compte davantage.
         return cv2.GaussianBlur(img, (ksize, ksize), 0)
     if method == "bilateral":
+        # bilatéral : pondère par la distance ET par l'écart d'intensité (lisse sans traverser les contours).
         return cv2.bilateralFilter(img, d=ksize + 2, sigmaColor=25, sigmaSpace=3)
     raise ValueError(f"Filtre inconnu : {method}")
 
@@ -68,20 +77,28 @@ def normalize_photometric(img: np.ndarray, method: str = "zscore", clahe_clip: f
         return cv2.equalizeHist(img)
     if method == "clahe":
         return cv2.createCLAHE(clipLimit=clahe_clip, tileGridSize=(8, 8)).apply(img)
+    # Les méthodes suivantes calculent en réels (float32) pour éviter les débordements des entiers 0-255.
     f = img.astype(np.float32)
     if method == "zscore":
-        g = (f - f.mean()) / (f.std() + 1e-6) * target_std + target_mean
+        g = (f - f.mean()) / (f.std() + 1e-6) * target_std + target_mean  # +1e-6 : évite une division par zéro sur une image uniforme.
     elif method == "localnorm":
+        # Normalisation locale (tapis) :
+        # 1) le fond d'éclairage = flou gaussien très large (sigma = 1/8 de l'image, soit 32 px) ;
+        # 2) d = image - fond : on retire les variations lentes d'éclairage (dégradé, vignettage) ;
+        # 3) on divise par l'écart-type local de d : le contraste devient comparable partout ;
+        # 4) on ramène le résultat autour de 128 avec un écart-type de 48.
         sigma = img.shape[0] / 8.0
         background = cv2.GaussianBlur(f, (0, 0), sigma)
         d = f - background
         local_std = np.sqrt(cv2.GaussianBlur(d * d, (0, 0), sigma)) + 1.0
         g = d / local_std * target_std + target_mean
     elif method == "minmax":
+        # min-max robuste : les centiles 1 et 99 (et non le min et le max) ignorent quelques pixels extrêmes.
         lo, hi = np.percentile(f, (1, 99))
         g = (f - lo) / max(hi - lo, 1e-6) * 255.0
     else:
         raise ValueError(f"Normalisation inconnue : {method}")
+    # On borne à [0, 255] puis on revient en entiers 8 bits.
     return np.clip(g, 0, 255).astype(np.uint8)
 
 
@@ -91,11 +108,15 @@ def normalize_photometric(img: np.ndarray, method: str = "zscore", clahe_clip: f
 
 def otsu_mask(img: np.ndarray) -> np.ndarray:
     """Masque binaire (0/1) de la plus grande région, seuil d'Otsu (Ch. 2 / Ch. 3)."""
+    # Léger flou avant le seuillage : le seuil d'Otsu est moins gêné par le bruit.
     blur = cv2.GaussianBlur(img, (5, 5), 0)
+    # Otsu choisit seul le seuil qui sépare le mieux deux classes (maximum de variance inter-classe).
     _, m = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     # l'objet est la région qui ne touche pas majoritairement le bord
     if m[[0, -1], :].mean() + m[:, [0, -1]].mean() > 255:   # bord surtout blanc -> inverser
         m = 255 - m
+    # Contours extérieurs des régions blanches ; on ne garde que la plus grande (l'objet),
+    # remplie, pour éliminer les petites taches parasites.
     cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     out = np.zeros_like(m)
     if cnts:
@@ -105,6 +126,8 @@ def otsu_mask(img: np.ndarray) -> np.ndarray:
 
 def centroid(mask: np.ndarray) -> tuple[float, float]:
     """Centroïde de la région (moments d'ordre 0 et 1, Ch. 3)."""
+    # m00 = aire (nombre de pixels), m10 et m01 = sommes des x et des y :
+    # centroïde = (m10/m00, m01/m00). Si la région est vide, on renvoie le centre de l'image.
     m = cv2.moments(mask, binaryImage=True)
     if m["m00"] == 0:
         h, w = mask.shape
@@ -115,18 +138,24 @@ def centroid(mask: np.ndarray) -> tuple[float, float]:
 def ncc(a: np.ndarray, b: np.ndarray) -> float:
     """Corrélation croisée normalisée entre deux images (1 = identiques)."""
     a = a.astype(np.float32).ravel(); b = b.astype(np.float32).ravel()
+    # On centre les deux images (on retire leur moyenne), puis :
+    # NCC = produit scalaire / (norme de a x norme de b), entre -1 et 1.
+    # Insensible à un changement global de luminosité ou de contraste.
     a -= a.mean(); b -= b.mean()
     return float((a @ b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6))
 
 
 def _h(M: np.ndarray) -> np.ndarray:
     """Matrice affine 2x3 -> 3x3 (coordonnées homogènes, Ch. 2)."""
+    # On ajoute la ligne (0, 0, 1) : deux transformations se composent alors par un simple produit de matrices.
     return np.vstack([M, [0, 0, 1]])
 
 
 def warp(img: np.ndarray, M: np.ndarray) -> np.ndarray:
     """Applique une transformation affine, interpolation bilinéaire, bords répliqués (Ch. 2 / Ch. 3)."""
     h, w = img.shape[:2]
+    # BORDER_REPLICATE : les pixels qui sortent du cadre sont remplacés par ceux du bord,
+    # pour ne pas créer un cadre noir qui serait pris pour un défaut.
     return cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
@@ -168,6 +197,7 @@ class Aligner:
 
     def __post_init__(self):
         # seuil FAST abaissé (7 au lieu de 20) : sinon 0 point clé sur les images sombres (hazelnut)
+        # Objets OpenCV utilisés par la méthode « orb » (testée, puis abandonnée au profit de « rotsearch »).
         self._detector = cv2.ORB_create(nfeatures=1000, fastThreshold=7, edgeThreshold=15, patchSize=15)
         self._bf = cv2.BFMatcher(cv2.NORM_HAMMING)
         self._ref_kp = self._ref_des = None
@@ -187,6 +217,7 @@ class Aligner:
     # ---------------- référence ---------------- #
     def set_reference(self, ref: np.ndarray) -> None:
         self.reference = ref
+        # Points clés et descripteurs ORB de la référence, calculés une seule fois.
         self._ref_kp, self._ref_des = self._detector.detectAndCompute(ref, None)
 
     def fit(self, images: list[np.ndarray], n_iter: int = 2) -> np.ndarray:
@@ -195,6 +226,10 @@ class Aligner:
             self.reference = np.median(np.stack(images), axis=0).astype(np.uint8)
             return self.reference
         # initialisation : image la plus « typique » (la plus corrélée à la médiane brute centrée)
+        # 1) chaque image saine est centrée sur le centroïde de son objet ;
+        # 2) on part de l'image la plus proche de la médiane de ces images centrées ;
+        # 3) à chaque itération, on aligne toutes les images sur la référence courante,
+        #    puis la nouvelle référence est leur médiane pixel par pixel (robuste aux images atypiques).
         centered = [self._center(im)[0] for im in images]
         med = np.median(np.stack(centered), axis=0).astype(np.uint8)
         start = int(np.argmax([ncc(im, med) for im in centered]))
@@ -207,6 +242,7 @@ class Aligner:
     # ---------------- méthodes ---------------- #
     def _center(self, img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Translation amenant le centroïde de l'objet au centre de l'image."""
+        # Matrice de translation 2x3 : [[1, 0, tx], [0, 1, ty]] avec t = centre de l'image - centroïde.
         cx, cy = centroid(otsu_mask(img))
         h, w = img.shape
         M = np.float32([[1, 0, w / 2 - cx], [0, 1, h / 2 - cy]])
@@ -216,12 +252,15 @@ class Aligner:
         kp, des = self._detector.detectAndCompute(img, None)
         if des is None or self._ref_des is None or len(kp) < self.min_matches:
             return None, 0
+        # Pour chaque descripteur, les 2 plus proches dans la référence (distance de Hamming).
+        # Test de ratio de Lowe : on garde l'appariement seulement s'il est nettement meilleur que le second.
         pairs = self._bf.knnMatch(des, self._ref_des, k=2)
         good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < self.lowe_ratio * p[1].distance]
         if len(good) < self.min_matches:
             return None, len(good)
         src = np.float32([kp[m.queryIdx].pt for m in good])
         dst = np.float32([self._ref_kp[m.trainIdx].pt for m in good])
+        # RANSAC estime rotation + translation + échelle en ignorant les faux appariements (outliers).
         M, inl = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC, ransacReprojThreshold=3.0)
         n_in = int(inl.sum()) if inl is not None else 0
         if M is None or n_in < self.min_matches:
@@ -235,24 +274,29 @@ class Aligner:
         """Centrage puis recherche exhaustive de l'angle (grossier puis fin) par NCC."""
         _, T = self._center(img)
         h, w = img.shape
+        # La recherche se fait sur des images réduites à 64 px : 72 angles x NCC restent rapides.
         small = 64 / w
         ref_s = cv2.resize(self.reference, None, fx=small, fy=small, interpolation=cv2.INTER_AREA)
         img_c = cv2.resize(warp(img, T), None, fx=small, fy=small, interpolation=cv2.INTER_AREA)
         c = (img_c.shape[1] / 2, img_c.shape[0] / 2)
 
+        # score(a) = ressemblance (NCC) entre l'image tournée de a degrés et la référence.
         def score(a):
             return ncc(warp(img_c, cv2.getRotationMatrix2D(c, a, 1.0)), ref_s)
 
+        # Recherche grossière tous les angle_step degrés (5°), puis fine au degré près autour du meilleur.
         best = max(range(0, 360, self.angle_step), key=score)
         fine = np.arange(best - self.angle_step, best + self.angle_step + 0.5, 1.0)
         best = float(max(fine, key=score))
         R = cv2.getRotationMatrix2D((w / 2, h / 2), best, 1.0)
+        # Transformation finale = rotation APRÈS translation (produit en coordonnées homogènes).
         return (_h(R) @ _h(T))[:2].astype(np.float32)
 
     def _ecc(self, img: np.ndarray, M: np.ndarray) -> np.ndarray:
         """Affinage euclidien (rotation + translation) par maximisation de corrélation.
         ECC estime W tel que img(W(x)) ~ ref(x) : c'est l'inverse de M (img -> ref)."""
         try:
+            # Arrêt après 50 itérations ou quand l'amélioration devient inférieure à 1e-4.
             crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 50, 1e-4)
             W0 = cv2.invertAffineTransform(M).astype(np.float32)
             _, W = cv2.findTransformECC(self.reference.astype(np.float32), img.astype(np.float32),
@@ -265,6 +309,7 @@ class Aligner:
 
     # ---------------- application ---------------- #
     def transform(self, img: np.ndarray) -> tuple[np.ndarray, AlignInfo]:
+        # Textures (tapis) : pas d'alignement, matrice identité.
         if self.method == "none":
             I = np.float32([[1, 0, 0], [0, 1, 0]])
             return img, AlignInfo("none", True, ncc(img, self.reference) if self.reference is not None else 1.0, matrix=I)
@@ -279,6 +324,8 @@ class Aligner:
         if M is None:                                   # ORB seul et échec
             I = np.float32([[1, 0, 0], [0, 1, 0]])
             return img, AlignInfo("orb-échec", False, ncc(img, self.reference), n_matches=n, matrix=I)
+        # Affinage ECC de la transformation trouvée, puis application et mesure de la qualité (NCC).
+        # ok = NCC >= ok_ncc (0,5) : sinon l'image sera déclarée INVALIDE à l'inférence.
         if self.ecc_refine:
             M = self._ecc(img, M)
         out = warp(img, M)
@@ -309,6 +356,7 @@ class Preprocessor:
     @classmethod
     def from_config(cls, cfg: dict, category: str) -> "Preprocessor":
         p = cfg["preprocessing"]
+        # Les réglages par catégorie (…_per_category) remplacent les réglages généraux quand ils existent.
         method = p.get("align_method", "orb+rotsearch") if p.get("align", True) else "none"
         if category in p.get("no_align_categories", []):
             method = "none"
@@ -321,6 +369,7 @@ class Preprocessor:
 
     def base(self, img: np.ndarray) -> np.ndarray:
         """Étapes 1 à 3 (sans alignement)."""
+        # gris + 256 x 256, puis débruitage, puis normalisation de l'éclairage.
         g = to_gray_resized(img, self.size)
         g = denoise(g, self.denoise_method, self.ksize)
         return normalize_photometric(g, self.normalize, self.clahe_clip)
@@ -344,6 +393,8 @@ class Preprocessor:
         out, info = self.transform(img)
         if mask is None:
             return out, None, info
+        # Le masque vérité terrain subit la même géométrie que l'image (même matrice),
+        # avec INTER_NEAREST pour rester binaire (pas de valeurs intermédiaires entre 0 et 1).
         m = cv2.resize(mask.astype(np.uint8), (self.size, self.size), interpolation=cv2.INTER_NEAREST)
         m = cv2.warpAffine(m, info.matrix, (self.size, self.size), flags=cv2.INTER_NEAREST, borderValue=0)
         return out, m, info

@@ -16,6 +16,8 @@ image brute → prétraitement (gris, médian, normalisation, alignement) → ca
 Ce notebook part des **fichiers image** du test, et non du cache de caractéristiques. Il vérifie donc la chaîne complète, telle qu'elle serait utilisée en production."""),
 code("""import sys, time, subprocess
 from pathlib import Path
+# Dossier racine du projet (le notebook peut être lancé depuis notebooks/ ou depuis la racine),
+# ajouté au chemin Python pour pouvoir importer le paquet src.
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd, cv2
@@ -26,6 +28,7 @@ from src.inference import Inspector, render
 
 cfg = load_config(ROOT / "config.yaml"); CATS = cfg["data"]["categories"]
 OUT = ROOT / "results" / "05_inference"; OUT.mkdir(parents=True, exist_ok=True)
+# Un Inspector par catégorie (détecteur chargé depuis models/).
 INSP = {c: Inspector.for_category(c, cfg) for c in CATS}
 TEST = {c: get_splits(c, cfg)["test"] for c in CATS}
 print({c: f"seuil {INSP[c].det.threshold_:.2f}" for c in CATS})"""),
@@ -33,9 +36,11 @@ print({c: f"seuil {INSP[c].det.threshold_:.2f}" for c in CATS})"""),
 md("## 1. Inférence sur tout le jeu de test (à partir des images brutes)"),
 code("""PRED = {}
 for c in CATS:
+    # Analyse de chaque image de test à partir du fichier (tqdm affiche la progression).
     PRED[c] = [INSP[c].predict(x.path) for x in tqdm(TEST[c], desc=c)]
 rows = []
 for c in CATS:
+    # Vérité (y), décision (p) et temps d'analyse (t) de chaque image.
     y = np.array([x.label for x in TEST[c]]); p = np.array([pr.is_anomaly for pr in PRED[c]]).astype(int)
     t = np.array([pr.time_ms for pr in PRED[c]])
     rows.append({"catégorie": c, "images": len(y), "sains rejetés": f"{((p == 1) & (y == 0)).sum()}/{(y == 0).sum()}",
@@ -46,6 +51,7 @@ md("""Ces décisions doivent être **identiques** à celles du notebook 04, qui 
 code("""from src.features import compute_features
 for c in CATS:
     f = compute_features(c, cfg, verbose=False); det = INSP[c].det
+    # Scores calculés depuis le cache de caractéristiques, comparés aux scores obtenus depuis les images brutes.
     s_cache = det.score_features(f["test"]["zones"], f["test"]["global"])[0]
     s_raw = np.array([pr.score for pr in PRED[c]])
     print(f"{c:9s} écart max des scores (image brute vs cache) : {np.abs(s_cache - s_raw).max():.1e} | "
@@ -58,12 +64,14 @@ code("""def gt(x):
 rows = []
 for c in CATS:
     test = TEST[c]
+    # Indice de la première image saine, puis d'une image par type de défaut.
     picks = [next(i for i, x in enumerate(test) if x.label == 0)]
     picks += [next(i for i, x in enumerate(test) if x.defect == d) for d in sorted({x.defect for x in test if x.label})]
     for i in picks:
         x, pr = test[i], PRED[c][i]
         render(pr, gt_mask=gt(x), path=OUT / f"{c}_{x.defect}_{x.path.stem}.png", show=True)
         m = gt(x)
+        # La boîte de la région n° 1 recouvre-t-elle au moins un pixel du vrai défaut ?
         hit = None
         if m is not None and pr.regions:
             bx, by, bw, bh = pr.regions[0].bbox
@@ -78,6 +86,7 @@ code("""rows = []
 for c in CATS:
     hits, n_det = [], 0
     for x, pr in zip(TEST[c], PRED[c]):
+        # Seulement les défauts détectés qui ont au moins une région.
         if x.label and pr.is_anomaly and pr.regions:
             n_det += 1; m = load_mask(x); bx, by, bw, bh = pr.regions[0].bbox
             hits.append(m[by:by + bh, bx:bx + bw].any())
@@ -90,20 +99,24 @@ md("""## 4. Erreurs : une fausse alarme et un défaut manqué par catégorie
 Montrer les erreurs aide à comprendre les limites du détecteur."""),
 code("""for c in CATS:
     test, preds = TEST[c], PRED[c]
+    # fa : images saines jugées anormales (fausses alarmes) ; miss : défauts non détectés.
     fa = [i for i, (x, p) in enumerate(zip(test, preds)) if x.label == 0 and p.is_anomaly]
     miss = [i for i, (x, p) in enumerate(zip(test, preds)) if x.label == 1 and not p.is_anomaly]
     if fa:
+        # Fausse alarme au score le plus élevé.
         i = max(fa, key=lambda i: preds[i].score); print(f"{c} — fausse alarme la plus forte : {test[i].path.name}")
         render(preds[i], path=OUT / f"erreur_{c}_fausse_alarme.png", show=True)
     else:
         print(f"{c} — aucune fausse alarme sur le test")
     if miss:
+        # Défaut manqué au score le plus bas.
         i = min(miss, key=lambda i: preds[i].score); print(f"{c} — défaut le plus manqué : {test[i].defect} {test[i].path.name}")
         render(preds[i], gt_mask=load_mask(test[i]), path=OUT / f"erreur_{c}_defaut_manque.png", show=True)"""),
 
 md("## 5. Utilisation en ligne de commande (`predict.py`)"),
 code("""cmd = [sys.executable, "-W", "ignore", str(ROOT / "predict.py"), "--category", "bottle",
        "--image", str(ROOT / "data/mvtec/bottle/test/broken_large/000.png"), str(ROOT / "data/mvtec/bottle/test/good/000.png")]
+# Lance predict.py comme dans un terminal et affiche sa sortie (UTF-8 pour les accents).
 r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=ROOT,
                    env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
 print(r.stdout or r.stderr)"""),

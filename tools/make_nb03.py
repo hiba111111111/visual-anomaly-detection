@@ -19,6 +19,8 @@ Zones : 32×32 pixels, pas de 16 → **225 zones** qui se chevauchent (hazelnut 
 Prétraitement final (étape 8, choisi par le critère sans étiquettes) : bottle et hazelnut sans normalisation photométrique ; carpet en `localnorm` et sans filtre médian."""),
 code("""import sys, time
 from pathlib import Path
+# Dossier racine du projet (le notebook peut être lancé depuis notebooks/ ou depuis la racine),
+# ajouté au chemin Python pour pouvoir importer le paquet src.
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd, cv2
@@ -29,12 +31,15 @@ from src.features import compute_features
 
 cfg = load_config(ROOT / "config.yaml"); CATS = cfg["data"]["categories"]
 OUT = ROOT / "results" / "03_caracteristiques"; OUT.mkdir(parents=True, exist_ok=True)
+# F : caractéristiques de chaque catégorie (lues dans le cache models/cache si déjà calculées) ;
+# T : temps de calcul.
 F, T = {}, {}
 for c in CATS:
     t0 = time.time(); F[c] = compute_features(c, cfg); T[c] = time.time() - t0
 print({c: f"{t:.0f} s" for c, t in T.items()})"""),
 code("""rows = []
 for c in CATS:
+    # Dimensions : zones par image, caractéristiques par zone, caractéristiques globales.
     d, fx = F[c], F[c]["fx"]
     rows.append({"catégorie": c, "zones / image": d["train"]["zones"].shape[1],
                  "caract. / zone": d["train"]["zones"].shape[2], "caract. globales": d["train"]["global"].shape[1],
@@ -45,11 +50,15 @@ md("## 1. Visualisation des caractéristiques par zone sur des images défectueu
 code("""def zmap(v):
     n = int(round(np.sqrt(len(v)))); return v.reshape(n, n)   # 15x15 (zones 32 px) ou 31x31 (16 px)
 for c in CATS:
+    # Pour chaque catégorie : l'image de test dont le défaut couvre le plus une zone.
     d = F[c]; te = d["test"]; fx = d["fx"]; names = fx.zone_names()
     i = int(np.argmax(te["zone_truth"].max(1) * (te["labels"] == 1)))   # défaut le plus visible
     Z = te["zones"][i]; Ztr = d["train"]["zones"]
     mu, sd = Ztr.mean(0), Ztr.std(0) + 1e-3
+    # z² de chaque caractéristique de chaque zone, comparée aux images saines à la même position.
+    # Grand z² = valeur inhabituelle.
     zsc = ((Z - mu) / sd) ** 2
+    # Une carte 15 x 15 (ou 31 x 31) par famille de caractéristiques.
     panels = [("image prétraitée", te["images"][i], "gray"), ("référence", d["pre"].reference, "gray"),
               ("vérité terrain (zones)", zmap(te["zone_truth"][i]), "Reds"),
               ("écart-type zone (z²)", zmap(zsc[:, names.index("ecart_type")]), "magma"),
@@ -72,7 +81,9 @@ for c in CATS:
     img, mask = te["images"][i], te["masks"][i]
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     for ax, kind in zip(axes, fx.descriptors):
+        # Points et descripteurs ORB / SIFT de l'image, avec le vocabulaire appris sur les images saines.
         bv = fx.bovw[kind]; kp, des = bv.describe(img)
+        # Erreur de quantification = distance du descripteur au mot visuel (centre K-Means) le plus proche.
         X = _as_float(des, kind); q = np.linalg.norm(X - bv.kmeans.cluster_centers_[bv.kmeans.predict(X)], axis=1)
         pts = np.array([k.pt for k in kp])
         ax.imshow(img, cmap="gray"); ax.contour(mask, levels=[0.5], colors="lime", linewidths=1)
@@ -92,16 +103,20 @@ Test volontairement simple : on standardise chaque caractéristique avec la moye
 On mesure l'AUROC sur le test (0,5 = hasard, 1 = séparation parfaite). Les modèles OC-SVM et Isolation Forest de l'étape 6 devront faire **mieux** que cette base."""),
 code("""def auroc_zone(d, cols, mode):
     Ztr, Zte = d["train"]["zones"][:, :, cols], d["test"]["zones"][:, :, cols]
+    # Moyenne et écart-type par position de zone, ou communs à toutes les zones (partagé).
     if mode == "par position":
         mu, sd = Ztr.mean(0), Ztr.std(0) + 1e-3
     else:
         flat = Ztr.reshape(-1, len(cols)); mu, sd = flat.mean(0), flat.std(0) + 1e-3
+    # Score de zone = moyenne des z² ; score d'image = zone maximale.
     zone_score = (((Zte - mu) / sd) ** 2).mean(-1)
     img = roc_auc_score(d["test"]["labels"], zone_score.max(1))
+    # Localisation : AUROC entre zones défectueuses et zones saines du test.
     zt = d["test"]["zone_truth"]; keep = (zt == 0) | (zt > 0.1)       # zones nettement saines / défectueuses
     loc = roc_auc_score((zt[keep] > 0.1).astype(int), zone_score[keep])
     return img, loc
 
+# Même test pour les caractéristiques globales (une ligne par image).
 def auroc_global(d, cols):
     Gtr, Gte = d["train"]["global"][:, cols], d["test"]["global"][:, cols]
     mu, sd = Gtr.mean(0), Gtr.std(0) + 1e-6
@@ -110,6 +125,7 @@ def auroc_global(d, cols):
 rows = []
 for c in CATS:
     d, fx = F[c], F[c]["fx"]
+    # Chaque famille seule, puis toutes ensemble, en mode par position et partagé.
     fams = dict(fx.zone_families()); fams["toutes (zones)"] = list(range(d["train"]["zones"].shape[2]))
     for fam, cols in fams.items():
         for mode in ("par position", "partagé"):
@@ -119,6 +135,7 @@ for c in CATS:
     for fam, cols in gf.items():
         rows.append({"catégorie": c, "famille": fam, "type": "global", "AUROC image": auroc_global(d, cols), "AUROC zone": np.nan})
 df_auc = pd.DataFrame(rows)
+# Tableau : une ligne par famille, une colonne par catégorie.
 tab = df_auc.pivot_table(index=["type", "famille"], columns="catégorie", values="AUROC image").round(3)[CATS]
 tab.to_csv(OUT / "auroc_sans_modele.csv"); tab"""),
 code("""tab_loc = df_auc.dropna().pivot_table(index=["type", "famille"], columns="catégorie", values="AUROC zone").round(3)[CATS]
@@ -127,6 +144,7 @@ code("""fig, axes = plt.subplots(1, len(CATS), figsize=(6 * len(CATS), 5), share
 for ax, c in zip(axes, CATS):
     sub = df_auc[df_auc["catégorie"] == c].copy(); sub["nom"] = sub["famille"] + " (" + sub["type"] + ")"
     sub = sub.sort_values("AUROC image")
+    # Bleu = global, orange = zone partagé, vert = zone par position ; pointillés = hasard.
     colors = ["tab:blue" if "global" in t else ("tab:orange" if "partagé" in t else "tab:green") for t in sub["type"]]
     ax.barh(sub["nom"], sub["AUROC image"], color=colors); ax.axvline(0.5, color="k", ls="--")
     ax.set_xlim(0.3, 1); ax.set_title(c); ax.tick_params(axis="y", labelsize=8)

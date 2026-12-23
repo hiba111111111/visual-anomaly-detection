@@ -17,6 +17,8 @@ Rappel du pipeline et lien avec le cours :
 Métriques : **AUROC** (mesure principale, indépendante du seuil), AP, précision, rappel, F1 au seuil du détecteur, rappel à taux de fausses alarmes fixé ; **AUROC pixel** et **IoU** pour la localisation."""),
 code("""import sys
 from pathlib import Path
+# Dossier racine du projet (le notebook peut être lancé depuis notebooks/ ou depuis la racine),
+# ajouté au chemin Python pour pouvoir importer le paquet src.
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd, cv2
@@ -27,11 +29,13 @@ from src.evaluation import evaluate_detector
 
 cfg = load_config(ROOT / "config.yaml"); CATS = cfg["data"]["categories"]
 OUT = ROOT / "results" / "06_evaluation"; OUT.mkdir(parents=True, exist_ok=True)
+# Évaluation complète de chaque détecteur final (scores, métriques image et pixel, cartes).
 E = {c: evaluate_detector(c, cfg) for c in CATS}
 for c in CATS: print(f"{c:9s} {E[c]['info']['zone']} | agrégation {E[c]['info']['agrégation']} | seuil {E[c]['threshold']:.2f}")"""),
 
 md("## 1. Niveau image : détection"),
 code("""cols = ["AUROC", "AP", "précision", "rappel", "F1", "exactitude", "taux fausses alarmes", "rappel @5% FA", "rappel @10% FA", "rappel @20% FA"]
+# Une ligne par catégorie ; on ajoute « détectés / total » et « rejetés / total ».
 img = pd.DataFrame({c: E[c]["image"] for c in CATS}).T
 tab = img[cols].astype(float).round(3)
 tab.insert(0, "défauts détectés", [f"{int(img.loc[c, 'VP'])}/{int(img.loc[c, 'VP'] + img.loc[c, 'FN'])}" for c in CATS])
@@ -39,6 +43,7 @@ tab.insert(1, "sains rejetés", [f"{int(img.loc[c, 'FP'])}/{int(img.loc[c, 'FP']
 tab.to_csv(OUT / "tableau_image.csv"); tab"""),
 code("""fig, axes = plt.subplots(1, 2 + len(CATS), figsize=(5 * (2 + len(CATS)), 4.3), gridspec_kw={"width_ratios": [1.3, 1.3] + [1] * len(CATS)})
 for c in CATS:
+    # Courbe ROC de chaque catégorie ; le point marque le seuil réellement utilisé.
     fpr, tpr, thr = roc_curve(E[c]["labels"], E[c]["scores"])
     axes[0].plot(fpr, tpr, label=f"{c} (AUROC {E[c]['image']['AUROC']:.3f})")
     m = E[c]["image"]; axes[0].scatter(m["taux fausses alarmes"], m["rappel"], s=60, zorder=3)
@@ -46,12 +51,15 @@ axes[0].plot([0, 1], [0, 1], "k:"); axes[0].set_xlabel("taux de fausses alarmes"
 axes[0].set_title("Courbes ROC (point = seuil du détecteur)"); axes[0].legend(fontsize=8)
 for c in CATS:
     s, y = E[c]["scores"], E[c]["labels"]
+    # Nuage des scores : sains à gauche (vert), défauts à droite (rouge),
+    # avec un léger décalage aléatoire pour la lisibilité.
     axes[1].scatter(np.full((y == 0).sum(), CATS.index(c) - 0.12) + np.random.default_rng(0).normal(0, 0.03, (y == 0).sum()), s[y == 0], s=8, c="tab:green")
     axes[1].scatter(np.full((y == 1).sum(), CATS.index(c) + 0.12) + np.random.default_rng(1).normal(0, 0.03, (y == 1).sum()), s[y == 1], s=8, c="tab:red")
     axes[1].hlines(E[c]["threshold"], CATS.index(c) - 0.35, CATS.index(c) + 0.35, colors="k")
 axes[1].set_xticks(range(len(CATS))); axes[1].set_xticklabels(CATS); axes[1].set_ylim(-3, 12)
 axes[1].set_title("Scores du test (vert = sain, rouge = défaut, trait = seuil)")
 for ax, c in zip(axes[2:], CATS):
+    # Matrice de confusion au seuil du détecteur.
     cm = confusion_matrix(E[c]["labels"], (E[c]["scores"] > E[c]["threshold"]).astype(int), labels=[0, 1])
     ax.imshow(cm, cmap="Blues")
     for (i, j), v in np.ndenumerate(cm): ax.text(j, i, v, ha="center", va="center", fontsize=14, color="k" if v < cm.max() / 2 else "w")
@@ -64,6 +72,7 @@ code("""dft = pd.DataFrame([{"catégorie": c, "défaut": d, "AUROC": v, "surface
                     for c in CATS for d, v in E[c]["per_defect"].items()])
 fig, ax = plt.subplots(figsize=(12, 4))
 colors = {"bottle": "tab:blue", "hazelnut": "tab:orange", "carpet": "tab:green"}
+# Une barre par type de défaut ; le chiffre au-dessus = surface médiane du défaut.
 ax.bar(dft["catégorie"] + "\\n" + dft["défaut"], dft["AUROC"], color=[colors[c] for c in dft["catégorie"]])
 ax.axhline(0.5, color="k", ls=":"); ax.set_ylim(0.4, 1.02); ax.set_ylabel("AUROC"); ax.tick_params(axis="x", labelsize=8)
 for i, (a, s) in enumerate(zip(dft["AUROC"], dft["surface médiane %"])): ax.text(i, a + 0.01, f"{s:.1f}%", ha="center", fontsize=7)
@@ -76,6 +85,7 @@ Cartes d'anomalie dans l'espace aligné (256×256), comparées aux masques véri
 code("""pix = pd.DataFrame({c: E[c]["pixel"] for c in CATS}).T.astype(float).round(3); pix.to_csv(OUT / "tableau_pixel.csv"); pix"""),
 code("""fig, axes = plt.subplots(len(CATS), 6, figsize=(18, 3.2 * len(CATS)))
 for r, c in enumerate(CATS):
+    # Défauts classés par score décroissant : les 2 plus forts et un défaut médian.
     e = E[c]; idx = [i for i in np.argsort(-e["scores"]) if e["labels"][i] == 1]
     picks = idx[:2] + idx[len(idx) // 2: len(idx) // 2 + 1]           # 2 plus forts + 1 médian
     for k, i in enumerate(picks):
@@ -91,14 +101,17 @@ On retire ou remplace **un seul élément à la fois** par rapport au pipeline d
 
 Cette étude sert **aussi à choisir le prétraitement final** : pour chaque catégorie, on retient la variante de prétraitement qui a le **meilleur critère synthétique** (section 4 bis). Les colonnes de test ne servent qu'au compte rendu."""),
 code("""ab = pd.concat([pd.read_csv(OUT / f"ablation_{c}.csv") for c in CATS])
+# AUROC de la référence ; Δ = écart de chaque variante à cette référence.
 ref = ab[ab["variante"] == "complet (référence)"].set_index("catégorie")["AUROC test"]
 ab["Δ AUROC"] = ab["AUROC test"] - ab["catégorie"].map(ref)
 show = ab.pivot_table(index="variante", columns="catégorie", values="AUROC test").round(3)[CATS]
+# Ordre d'affichage : prétraitement, puis taille des zones, puis familles seules.
 order = ["complet (référence)", "sans filtre médian", "sans normalisation photométrique", "normalisation globale minmax (au lieu de locale)",
          "sans alignement", "zones 32 px (au lieu de 16)"] + sorted(v for v in show.index if v.startswith("famille"))
 show = show.reindex([o for o in order if o in show.index]); show.to_csv(OUT / "ablation_auroc.csv"); show"""),
 code("""fig, axes = plt.subplots(1, len(CATS), figsize=(6 * len(CATS), 4.8), sharex=True)
 for ax, c in zip(axes, CATS):
+    # Barres rouges = la variante fait moins bien que la référence, vertes = mieux.
     d = ab[(ab["catégorie"] == c) & (ab["variante"] != "complet (référence)")].sort_values("Δ AUROC")
     ax.barh(d["variante"], d["Δ AUROC"], color=["tab:red" if v < 0 else "tab:green" for v in d["Δ AUROC"]])
     ax.axvline(0, color="k"); ax.set_title(f"{c} (référence AUROC {ref[c]:.3f})"); ax.tick_params(axis="y", labelsize=8)
@@ -116,6 +129,7 @@ code("""pre_var = ["complet (référence)", "sans filtre médian", "sans normali
 rows = []
 for c in CATS:
     d = ab[(ab["catégorie"] == c) & ab["variante"].isin(pre_var)]
+    # Variante au meilleur critère synthétique : c'est elle qui est retenue (le test n'intervient pas).
     best = d.loc[d["AUROC synthétique"].idxmax(), "variante"]
     for _, r in d.iterrows():
         rows.append({"catégorie": c, "variante": r["variante"], "critère synthétique": round(r["AUROC synthétique"], 3),

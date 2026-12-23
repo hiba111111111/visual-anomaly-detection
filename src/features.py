@@ -29,6 +29,7 @@ import cv2
 import joblib
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+# MiniBatchKMeans : K-means par petits lots, plus rapide sur des dizaines de milliers de descripteurs.
 from sklearn.cluster import MiniBatchKMeans
 
 # --------------------------------------------------------------------------- #
@@ -37,11 +38,13 @@ from sklearn.cluster import MiniBatchKMeans
 
 def zone_grid(size: int = 256, zone: int = 32, stride: int = 16) -> np.ndarray:
     """Coordonnées (y, x) du coin haut-gauche de chaque zone."""
+    # Positions 0, 16, 32, … 224 sur chaque axe : (256 - 32) / 16 + 1 = 15 positions, donc 15 x 15 = 225 zones.
     pos = np.arange(0, size - zone + 1, stride)
     return np.array([(y, x) for y in pos for x in pos])
 
 
 def zone_feature_names(hist_bins: int = 16, residual: bool = True) -> list[str]:
+    # Nom de chaque colonne du vecteur de caractéristiques d'une zone, dans l'ordre de zone_features.
     names = [f"hist_{k}" for k in range(hist_bins)] + ["moyenne", "ecart_type", "contraste", "sobel"]
     if residual:
         names += ["residu_moy", "residu_max"]
@@ -50,6 +53,7 @@ def zone_feature_names(hist_bins: int = 16, residual: bool = True) -> list[str]:
 
 def zone_families(hist_bins: int = 16, residual: bool = True) -> dict[str, list[int]]:
     """Indices des colonnes de chaque famille (pour l'ablation)."""
+    # Colonnes 0-15 : histogramme ; 16-18 : moyenne, écart-type, contraste ; 19 : Sobel ; 20-21 : résidu.
     fam = {"histogramme": list(range(hist_bins)),
            "statistiques": [hist_bins, hist_bins + 1, hist_bins + 2],
            "sobel": [hist_bins + 3]}
@@ -61,27 +65,38 @@ def zone_families(hist_bins: int = 16, residual: bool = True) -> dict[str, list[
 def zone_features(img: np.ndarray, reference: np.ndarray | None = None, zone: int = 32,
                   stride: int = 16, hist_bins: int = 16) -> np.ndarray:
     """Matrice (n_zones, n_caractéristiques) pour une image prétraitée uint8."""
+    # win() découpe l'image en fenêtres zone x zone avec un pas de stride, sans recopier les pixels
+    # (sliding_window_view crée une « vue » NumPy) : résultat de forme (ny, nx, zone, zone).
     def win(a):  # (ny, nx, zone, zone)
         return sliding_window_view(a, (zone, zone))[::stride, ::stride]
 
     w = win(img)
     ny, nx = w.shape[:2]
+    # Une ligne par zone, contenant ses zone x zone pixels.
     flat = w.reshape(ny * nx, -1)
     # histogramme normalisé par zone
+    # Classe de chaque pixel : (v x 16) // 256, donc 16 classes de 16 niveaux de gris.
+    # La part de pixels de chaque classe donne l'histogramme normalisé (somme = 1).
     bins = (flat.astype(np.int32) * hist_bins) >> 8
     hist = np.stack([(bins == k).mean(axis=1) for k in range(hist_bins)], axis=1)
     # statistiques d'intensité
     f = flat.astype(np.float32)
     mean, std = f.mean(1), f.std(1)
     mx, mn = f.max(1), f.min(1)
+    # Contraste de Michelson : 0 pour une zone uniforme, proche de 1 pour une zone très contrastée.
     contrast = (mx - mn) / (mx + mn + 1e-6)
     # gradient de Sobel (norme), moyenné par zone
+    # Dérivées horizontale (gx) et verticale (gy) ; la norme √(gx² + gy²) est forte sur les contours.
+    # CV_32F : réels, car les dérivées peuvent être négatives.
     gx = cv2.Sobel(img, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(img, cv2.CV_32F, 0, 1, ksize=3)
     sobel = win(np.sqrt(gx ** 2 + gy ** 2)).reshape(ny * nx, -1).mean(1)
+    # Toutes les valeurs sont ramenées vers [0, 1] (division par 255) pour rester comparables.
     cols = [hist, mean[:, None] / 255, std[:, None] / 255, contrast[:, None], sobel[:, None] / 255]
     # écart à l'image de référence
     if reference is not None:
+        # Résidu = |image - référence| : la soustraction d'images fait ressortir ce qui diffère d'une pièce saine.
+        # On garde sa moyenne (défaut étendu) et son maximum (défaut petit mais marqué).
         r = win(np.abs(img.astype(np.float32) - reference.astype(np.float32))).reshape(ny * nx, -1)
         cols += [r.mean(1)[:, None] / 255, r.max(1)[:, None] / 255]
     return np.hstack(cols).astype(np.float32)
@@ -89,6 +104,7 @@ def zone_features(img: np.ndarray, reference: np.ndarray | None = None, zone: in
 
 def zone_truth(mask: np.ndarray, zone: int = 32, stride: int = 16) -> np.ndarray:
     """Fraction de pixels défectueux dans chaque zone (évaluation de la localisation)."""
+    # Même découpage que zone_features : part de pixels défectueux dans chaque zone (0 à 1).
     return sliding_window_view(mask.astype(np.float32), (zone, zone))[::stride, ::stride].mean(axis=(-1, -2)).ravel()
 
 
@@ -108,6 +124,7 @@ def make_detector(kind: str, nfeatures: int = 500):
 def _as_float(des: np.ndarray, kind: str) -> np.ndarray:
     """ORB : descripteur binaire 256 bits -> vecteur 0/1 (distance euclidienne² = distance de Hamming)."""
     if kind == "orb":
+        # 32 octets -> 256 bits 0/1 : K-means peut alors travailler en distance euclidienne.
         return np.unpackbits(des, axis=1).astype(np.float32)
     return des.astype(np.float32)
 
@@ -126,6 +143,7 @@ class BoVW:
 
     def __post_init__(self):
         self._det = make_detector(self.kind, self.nfeatures)
+        # Distance d'appariement : Hamming pour ORB (binaire), euclidienne (L2) pour SIFT.
         self._norm = cv2.NORM_HAMMING if self.kind == "orb" else cv2.NORM_L2
 
     def __getstate__(self):          # les objets OpenCV ne se sérialisent pas
@@ -140,6 +158,9 @@ class BoVW:
         return kp, des
 
     def fit(self, images: list[np.ndarray], reference: np.ndarray | None = None) -> "BoVW":
+        # 1) descripteurs de toutes les images saines ;
+        # 2) au plus max_train_desc (60 000) tirés au hasard, pour limiter le temps de calcul ;
+        # 3) K-means regroupe ces descripteurs en k = 64 « mots visuels » (les centres des groupes).
         all_des = [d for d in (self.describe(im)[1] for im in images) if d is not None]
         X = _as_float(np.vstack(all_des), self.kind)
         rng = np.random.default_rng(self.seed)
@@ -170,17 +191,22 @@ class BoVW:
         ratio, mdist = 0.0, 1.0
         if n:
             X = _as_float(des, self.kind)
+            # Mot visuel le plus proche de chaque descripteur, puis histogramme normalisé des mots de l'image.
             words = self.kmeans.predict(X)
             hist = np.bincount(words, minlength=self.k).astype(np.float32) / n
+            # Erreur de quantification : distance de chaque descripteur à son mot.
+            # Un motif jamais vu sur les pièces saines est loin de tous les mots.
             d = np.linalg.norm(X - self.kmeans.cluster_centers_[words], axis=1)
             q_mean, q_p95 = float(d.mean()), float(np.percentile(d, 95))
             if self.ref_des is not None and len(self.ref_des) >= 2 and n >= 2:
+                # Appariement avec la référence + ratio de Lowe : part des points qui retrouvent un partenaire fiable.
                 pairs = cv2.BFMatcher(self._norm).knnMatch(des, self.ref_des, k=2)
                 pairs = [p for p in pairs if len(p) == 2]
                 good = [p[0] for p in pairs if p[0].distance < self.lowe_ratio * p[1].distance]
                 ratio = len(good) / n
                 scale = 256.0 if self.kind == "orb" else 512.0   # distance max indicative
                 mdist = float(np.mean([p[0].distance for p in pairs])) / scale if pairs else 1.0
+        # Vecteur global = 64 fréquences de mots + nombre de points + 2 erreurs de quantification + 2 mesures d'appariement.
         return np.concatenate([hist, [n / self.nfeatures, q_mean, q_p95, ratio, mdist]]).astype(np.float32)
 
 
@@ -188,6 +214,7 @@ class BoVW:
 # Extracteur complet + cache disque
 # --------------------------------------------------------------------------- #
 
+# Regroupe toutes les caractéristiques d'une catégorie (zones + ORB / SIFT) et leurs réglages.
 @dataclass
 class FeatureExtractor:
     zone: int = 32
@@ -204,6 +231,7 @@ class FeatureExtractor:
     @classmethod
     def from_config(cls, cfg: dict, category: str) -> "FeatureExtractor":
         f = resolved_features(cfg, category)
+        # Pas de résidu pour les textures (tapis) : elles ne sont pas alignées, une référence n'aurait pas de sens.
         residual = f.get("use_residual", True) and category not in cfg["preprocessing"].get("no_align_categories", [])
         return cls(zone=f.get("zone", 32), stride=f.get("stride", 16), hist_bins=f["hist_bins"],
                    use_residual=residual, descriptors=tuple(f.get("descriptors", ["orb", "sift"])),
@@ -216,10 +244,12 @@ class FeatureExtractor:
                      for d in self.descriptors}
         return self
 
+    # Caractéristiques par zone (n_zones, d) d'une image prétraitée.
     def zones(self, img: np.ndarray) -> np.ndarray:
         return zone_features(img, self.reference if self.use_residual else None,
                              self.zone, self.stride, self.hist_bins)
 
+    # Caractéristiques globales ORB + SIFT mises bout à bout.
     def global_(self, img: np.ndarray) -> np.ndarray:
         return np.concatenate([self.bovw[d].transform(img) for d in self.descriptors])
 
@@ -254,6 +284,7 @@ def _config_hash(cfg: dict, category: str) -> str:
         pre["normalize"] = P["normalize_per_category"][category]
     if category in P.get("denoise_per_category", {}):
         pre["denoise"] = P["denoise_per_category"][category]
+    # La clé du cache = empreinte MD5 des réglages : si un réglage change, le cache n'est plus réutilisé.
     key = json.dumps({"cat": category, "pre": pre, "feat": resolved_features(cfg, category),
                       "data": cfg["data"], "v": 1}, sort_keys=True, default=str)
     return hashlib.md5(key.encode()).hexdigest()[:10]
@@ -274,6 +305,7 @@ def compute_features(category: str, cfg: dict, cache_dir: str | Path | None = No
 
     cache_dir = Path(cache_dir or PROJECT_ROOT / cfg["paths"]["models"] / "cache")
     cache_dir.mkdir(parents=True, exist_ok=True)
+    # Calcul long (prétraitement + caractéristiques de centaines d'images) : on le met en cache sur disque.
     path = cache_dir / f"features_{category}_{_config_hash(cfg, category)}.joblib"
     if path.exists():
         if verbose:
@@ -281,9 +313,11 @@ def compute_features(category: str, cfg: dict, cache_dir: str | Path | None = No
         return joblib.load(path)
 
     splits = get_splits(category, cfg)
+    # 1) le prétraitement apprend son image de référence sur les images saines d'apprentissage.
     pre = Preprocessor.from_config(cfg, category)
     pre.fit([load_image(x.path) for x in splits["train"]])
 
+    # 2) prétraitement de toutes les images (apprentissage, validation, test) et de leurs masques.
     processed = {}
     for name, samples in splits.items():
         imgs, masks, ncc = [], [], []
@@ -294,6 +328,8 @@ def compute_features(category: str, cfg: dict, cache_dir: str | Path | None = No
             masks.append(m if m is not None else np.zeros_like(out))
         processed[name] = (imgs, masks, ncc)
 
+    # 3) vocabulaires ORB / SIFT appris sur les seules images saines d'apprentissage,
+    # 4) puis caractéristiques de chaque sous-ensemble.
     fx = FeatureExtractor.from_config(cfg, category).fit(processed["train"][0], pre.reference)
     result = {"pre": pre, "fx": fx, "category": category}
     for name, samples in splits.items():

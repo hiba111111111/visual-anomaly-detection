@@ -21,6 +21,7 @@ def main():
     cats = cfg["data"]["categories"] if a.all or not a.category else [a.category]
     out = PROJECT_ROOT / cfg["paths"]["results"] / "06_evaluation"; out.mkdir(parents=True, exist_ok=True)
 
+    # 1) Métriques des détecteurs finaux sur le jeu de test (images et pixels).
     if not a.skip_metrics:
         img, pix, dft = [], [], []
         for c in cats:
@@ -30,10 +31,12 @@ def main():
             m = r["image"]
             print(f"{c:9s} AUROC {m['AUROC']:.3f} | AP {m['AP']:.3f} | F1 {m['F1']:.3f} | FA {m['FP']}/{m['FP'] + m['VN']} "
                   f"| détectés {m['VP']}/{m['VP'] + m['FN']} | AUROC pixel {r['pixel']['AUROC pixel']:.3f}", flush=True)
+        # Trois tableaux : métriques image, métriques pixel, AUROC par type de défaut.
         pd.DataFrame(img).to_csv(out / "metriques_image.csv", index=False)
         pd.DataFrame(pix).to_csv(out / "metriques_pixel.csv", index=False)
         pd.DataFrame(dft).to_csv(out / "auroc_par_defaut.csv", index=False)
 
+    # 2) Ablation : réentraîne chaque variante pour mesurer l'apport de chaque étape (long).
     if a.ablation:
         for c in cats:
             df = run_ablation(c, cfg)
